@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memento</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Default: Carbón Cálido */
+      --bg-base: #151513;
+      --sidebar-bg: #1B1A18;
+      --surface: #21201D;
+      --surface-hover: #292824;
+      --surface-recessed: #171614;
+      --border: #312F2B;
+      --border-strong: #44413B;
+      --ink: #EEE9E0;
+      --ink-soft: #B6B0A5;
+      --muted: #847E74;
+      --accent: #D97757;
+      --accent-hover: #C26242;
+      --accent-soft: rgba(217, 119, 87, 0.13);
+      --accent-border: rgba(217, 119, 87, 0.42);
+      --symbol-ink: #C5BEB2;
+
+      /* Olive (Active) & Dim Orange (Inactive) Backlights */
+      --olive-text: #EAF3D3;
+      --olive-glow-1: rgba(164, 198, 102, 0.85);
+      --olive-glow-2: rgba(132, 168, 72, 0.42);
+      --olive-halo: rgba(145, 179, 84, 0.14);
+      --olive-border: rgba(154, 188, 92, 0.36);
+
+      --orange-text: #C7B9AC;
+      --orange-glow-1: rgba(222, 134, 72, 0.40);
+      --orange-glow-2: rgba(210, 112, 54, 0.16);
+      --orange-halo: rgba(217, 128, 68, 0.06);
+
+      --track-casing: #0E0E0C;
+      --transfer-fill: #EEE9E0;
+
+      --font-ui: 'Chakra Petch', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Michroma', 'Chakra Petch', 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', Consolas, monospace;
+    }
+
+    body.theme-magma {
+      --bg-base: #150E10;
+      --sidebar-bg: #1C1315;
+      --surface: #24181B;
+      --surface-hover: #2E1F23;
+      --surface-recessed: #181012;
+      --border: #3B272B;
+      --border-strong: #50343A;
+      --ink: #F2E9E7;
+      --ink-soft: #C2B0AD;
+      --muted: #8F7A77;
+      --accent: #E0523D;
+      --accent-hover: #C9422E;
+      --accent-soft: rgba(224, 82, 61, 0.16);
+      --accent-border: rgba(224, 82, 61, 0.48);
+      --symbol-ink: #CCB8B4;
+      --track-casing: #0E0809;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      color-scheme: dark;
+      accent-color: var(--accent);
+      background: var(--bg-base);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar {
+      width: 230px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 11px 12px;
+    }
+    .brand {
+      padding: 2px 8px 13px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--ink);
+      margin: 0;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 0.04em;
+    }
+    .mcp-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #A4C666;
+      box-shadow: 0 0 8px rgba(164, 198, 102, 0.78);
+      flex-shrink: 0;
+    }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface-recessed);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .lang-switch-ico {
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      padding: 0 5px 0 6px;
+    }
+    .lang-opt {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lang-opt:hover { color: var(--ink); }
+    .lang-opt.active {
+      background: rgba(154, 188, 92, 0.16);
+      color: var(--olive-text);
+      box-shadow: inset 0 0 0 1px var(--olive-border);
+    }
+    .theme-mini-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-recessed);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .theme-mini-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+
+    .side-label {
+      padding: 0 8px 7px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .proj-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #3D3A34 transparent;
+    }
+    .proj-btn {
+      appearance: none;
+      border: 1px solid rgba(217, 128, 68, 0.12);
+      background: radial-gradient(ellipse at 32% 50%, var(--orange-halo) 0%, transparent 72%);
+      width: 100%;
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .proj-btn:hover { border-color: rgba(217, 128, 68, 0.28); }
+    .proj-title {
+      font-family: var(--font-display);
+      font-size: 10.5px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--orange-text);
+      text-shadow: 0 0 10px var(--orange-glow-1), 0 0 20px var(--orange-glow-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .proj-btn.active {
+      border-color: var(--olive-border);
+      background: radial-gradient(ellipse at 30% 50%, var(--olive-halo) 0%, rgba(145, 179, 84, 0.03) 74%), rgba(255,255,255,0.02);
+      box-shadow: inset 0 0 16px rgba(145, 179, 84, 0.08);
+    }
+    .proj-btn.active .proj-title {
+      color: var(--olive-text);
+      text-shadow: 0 0 10px var(--olive-glow-1), 0 0 22px var(--olive-glow-2);
+    }
+    .proj-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.04);
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .proj-btn.active .proj-count {
+      color: var(--olive-text);
+      background: rgba(154, 188, 92, 0.16);
+    }
+
+    .new-proj-form {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .new-proj-form.open { display: flex; }
+
+    .side-meta-box {
+      padding: 9px 10px;
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .side-meta-head {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+    .side-stat {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+    }
+    .side-stat strong { color: var(--ink); font-weight: 600; }
+
+    .side-bottom {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .btn-side-new {
+      appearance: none;
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .btn-side-new:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .side-footer-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .side-ghost-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .side-ghost-btn:hover { color: var(--ink); background: var(--surface-hover); }
+    .side-ghost-btn.active { color: var(--olive-text); background: rgba(154, 188, 92, 0.14); }
+
+    /* ================= MAIN WORKSPACE ================= */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      flex-shrink: 0;
+      padding: 15px 22px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-base);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .h1-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .h1-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      margin: 0;
+      color: var(--olive-text);
+      text-shadow: 0 0 16px rgba(154, 188, 92, 0.36);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .h1-path {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .paused-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #F0CA82;
+      background: rgba(224, 168, 84, 0.12);
+      border: 1px solid rgba(224, 168, 84, 0.38);
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 13px 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab:hover:not(:disabled) { color: var(--ink-soft); }
+    .tab:disabled { opacity: 0.35; cursor: default; }
+    .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+    .tab-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* ================= BUTTONS & INPUTS ================= */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink); }
+    .btn:disabled { opacity: 0.38; cursor: default; }
+    .btn-accent {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-danger-ghost {
+      appearance: none;
+      border: 1px solid rgba(232, 139, 128, 0.25);
+      background: transparent;
+      color: #E88B80;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: rgba(232, 139, 128, 0.12);
+      border-color: rgba(232, 139, 128, 0.45);
+    }
+    .btn-danger-ghost:disabled { opacity: 0.35; cursor: default; }
+
+    .field-input, .field-textarea {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      outline: none;
+    }
+    .field-input:focus, .field-textarea:focus { border-color: var(--accent); }
+    .field-textarea { font-family: var(--font-mono); font-size: 12px; line-height: 1.55; resize: none; }
+
+    /* ================= PANELS ================= */
+    .content {
+      flex: 1;
+      min-height: 0;
+      padding: 13px 22px 11px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; }
+    .panel.active { display: flex; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 248px;
+      max-width: 100%;
+    }
+    .search-input:focus-within { border-color: var(--accent); }
+    .search-input input {
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      width: 100%;
+    }
+    .kind-filters {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .kind-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-recessed);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .kind-pill:hover { color: var(--ink-soft); border-color: var(--border-strong); }
+    .kind-pill.active {
+      color: var(--ink);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+    .active-filter-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--olive-text);
+      background: rgba(154, 188, 92, 0.14);
+      border: 1px solid var(--olive-border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .check-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+
+    /* ================= SPLIT: CIRCUIT + AUDIT INSPECTOR ================= */
+    .split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 376px;
+      gap: 14px;
+    }
+    .board-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .board-head {
+      padding: 8px 14px 8px 10px;
+      background: var(--surface-recessed);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .line-legend {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+      min-width: 0;
+    }
+    .line-legend::-webkit-scrollbar { display: none; }
+    .line-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .line-chip:hover { border-color: var(--border-strong); color: var(--ink); }
+    .line-chip.active {
+      color: var(--ink);
+      border-color: var(--line-c);
+      box-shadow: inset 0 0 0 1px var(--line-c);
+    }
+    .line-chip.dimmed { opacity: 0.34; }
+    .cruces-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(238, 233, 224, 0.06);
+      border: 1px solid rgba(238, 233, 224, 0.28);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .cruces-pill:hover { border-color: rgba(238, 233, 224, 0.55); color: var(--ink); }
+    .cruces-pill.active {
+      color: #151513;
+      background: var(--transfer-fill);
+      border-color: var(--transfer-fill);
+    }
+    .cruces-pill:disabled { opacity: 0.35; cursor: default; }
+    .cruces-count { font-size: 9.5px; opacity: 0.8; }
+    .line-code-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: #141412;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    /* Vertical Circuit */
+    .v-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .v-lanes-head {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .v-lane-pill {
+      width: 28px;
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .v-lane-pill button {
+      appearance: none;
+      border: 0;
+      background: var(--line-c);
+      color: #141412;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 3px;
+      border-radius: 3px;
+      cursor: pointer;
+      min-width: 22px;
+    }
+    .v-lane-pill button.dimmed { opacity: 0.28; }
+    .v-head-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+
+    .v-scroll {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #3D3A34 transparent;
+    }
+    .v-day-band {
+      display: flex;
+      align-items: stretch;
+      background: var(--surface-recessed);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 4;
+    }
+    .v-day-label {
+      padding: 4px 14px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .v-row {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid rgba(255,255,255,0.035);
+      cursor: pointer;
+      transition: background 0.12s ease, opacity 0.15s ease;
+    }
+    .v-row:hover { background: var(--surface-hover); }
+    .v-row.selected {
+      background: rgba(154, 188, 92, 0.085);
+      box-shadow: inset 3px 0 0 var(--olive-glow-1);
+    }
+    .v-row.dimmed { opacity: 0.22; }
+    .v-row.superseded .v-title { color: var(--ink-soft); }
+    .v-tracks {
+      position: relative;
+      flex-shrink: 0;
+      padding-left: 10px;
+      margin-bottom: -1px;
+    }
+    .v-tracks-rails {
+      position: absolute;
+      left: 10px;
+      top: 0;
+      bottom: 0;
+      display: block;
+      z-index: 1;
+    }
+    .v-tracks-node {
+      position: relative;
+      top: 50%;
+      transform: translateY(-50%);
+      display: block;
+      z-index: 2;
+    }
+    .v-kind-slot {
+      display: flex;
+      align-items: center;
+      padding-left: 6px;
+      flex-shrink: 0;
+    }
+    .v-kind-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-recessed);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .v-kind-badge.k-decision { border-color: rgba(238, 233, 224, 0.28); color: var(--ink); }
+    .v-kind-badge.k-solution { border-color: rgba(164, 198, 102, 0.48); color: var(--olive-text); background: rgba(154, 188, 92, 0.12); }
+    .v-kind-badge.k-restriction { border-color: rgba(217, 119, 87, 0.55); color: #F4B49D; background: rgba(217, 119, 87, 0.14); }
+    .v-kind-badge.k-handoff { border-color: rgba(224, 168, 84, 0.48); color: #F0CA82; background: rgba(224, 168, 84, 0.12); }
+    .v-kind-badge.k-reference { border-color: rgba(98, 176, 166, 0.45); color: #9ED6CE; background: rgba(98, 176, 166, 0.12); }
+
+    .v-body {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .v-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .v-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v-time {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .v-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+    .v-tr-chip {
+      background: rgba(238, 233, 224, 0.14);
+      border: 1px solid rgba(238, 233, 224, 0.42);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
+      letter-spacing: 0.02em;
+    }
+    .v-topic-chip {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--ink-soft);
+    }
+    .v-author {
+      color: var(--olive-text);
+      background: rgba(154, 188, 92, 0.11);
+      border: 1px solid rgba(154, 188, 92, 0.28);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .v-docs-count {
+      color: var(--muted);
+      margin-left: auto;
+    }
+    .v-delta {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= AUDIT INSPECTOR ================= */
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .insp-bar {
+      padding: 8px 13px;
+      background: var(--surface-recessed);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .insp-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px 17px;
+      scrollbar-width: thin;
+      scrollbar-color: #3D3A34 transparent;
+    }
+    .insp-id-line {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .insp-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 400;
+      color: var(--ink);
+      margin: 0 0 9px;
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+    }
+    .insp-lines-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .insp-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .insp-summary {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+    .insp-change {
+      background: rgba(154, 188, 92, 0.08);
+      border: 1px solid rgba(154, 188, 92, 0.28);
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--olive-text);
+      margin-bottom: 12px;
+    }
+    .insp-change-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .audit-box {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .audit-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .audit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .audit-row.is-md { border-color: rgba(217, 119, 87, 0.36); }
+    .audit-file-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-align: left;
+      padding: 0;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+    .audit-file-btn:hover { color: var(--olive-text); text-decoration: underline; }
+    .audit-tag {
+      font-size: 8.5px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(217, 119, 87, 0.16);
+      color: #F0B6A2;
+      flex-shrink: 0;
+    }
+    .audit-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-act {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-recessed);
+      color: var(--ink-soft);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .mini-act:hover { color: var(--ink); border-color: var(--border-strong); }
+    .mini-act.active {
+      color: var(--olive-text);
+      background: rgba(154, 188, 92, 0.16);
+      border-color: var(--olive-border);
+    }
+    .audit-hint { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+
+    .insp-h3 {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 12px 0 6px;
+    }
+    .insp-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+    .insp-prose {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    /* ================= SKILLS TAB ================= */
+    .table-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .table-head {
+      display: grid;
+      grid-template-columns: 1fr 165px;
+      padding: 9px 14px;
+      background: var(--surface-recessed);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .table-rows { flex: 1; overflow-y: auto; }
+    .t-row {
+      display: grid;
+      grid-template-columns: 1fr 165px;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      cursor: pointer;
+    }
+    .t-row:hover { background: var(--surface-hover); }
+    .t-row.active { background: var(--accent-soft); box-shadow: inset 2.5px 0 0 var(--accent); }
+    .t-title { font-size: 13px; font-weight: 500; color: var(--ink); padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-date { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); text-align: right; }
+
+    .skill-editor-form { display: flex; flex-direction: column; gap: 9px; height: 100%; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+    /* ================= AGENTES TAB ================= */
+    .agentes-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+    .card-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .card-panel h3 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .line-edit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .line-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 3px 6px;
+      border-radius: 4px;
+      flex: 1;
+      min-width: 0;
+      outline: none;
+    }
+    .line-name-input:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+    .hook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 6px;
+    }
+    .hook-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-recessed);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+    .hook-badge.ok {
+      border-color: var(--olive-border);
+      background: rgba(154, 188, 92, 0.1);
+      color: var(--olive-text);
+    }
+    .inline-ws-form {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    /* ================= MODAL / FOOTER / TOAST ================= */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: min(640px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+    .modal-head {
+      padding: 13px 18px;
+      background: var(--surface-recessed);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .modal-body { padding: 18px; }
+    .mcp-code {
+      background: var(--surface-recessed);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      overflow-x: auto;
+      margin: 10px 0 14px;
+      white-space: pre;
+    }
+
+    .footer {
+      flex-shrink: 0;
+      padding: 6px 22px;
+      background: var(--sidebar-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 26px;
+      background: #171614;
+      border: 1px solid var(--olive-border);
+      color: var(--olive-text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 8px 13px;
+      border-radius: 7px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.55);
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: 0.18s ease;
+      z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <h1 class="brand-name">Memento</h1>
+          <div class="brand-sub"><span class="mcp-pulse"></span><span>SQLITE FTS5 · MCP</span></div>
+        </div>
+        <button class="theme-mini-btn" id="btn-theme-toggle" title="Theme">Carbon</button>
+      </div>
+
+      <div class="side-label">
+        <span data-i18n="projects">Projects</span>
+        <span id="proj-total">0</span>
+      </div>
+
+      <div class="proj-list" id="proj-list"></div>
+
+      <div class="side-meta-box">
+        <div class="side-meta-head" data-i18n="projectMap">Project map</div>
+        <div class="side-stat"><span data-i18n="componentsMax">Components (max 6)</span><strong id="stat-lines">0 / 6</strong></div>
+        <div class="side-stat"><span data-i18n="activeTopics">Active topics</span><strong id="stat-topics">0</strong></div>
+        <div class="side-stat"><span data-i18n="crossings">Crossings</span><strong id="stat-transfers">0</strong></div>
+        <div class="side-stat"><span data-i18n="tracedFiles">Traced files</span><strong id="stat-files">0</strong></div>
+      </div>
+
+      <form class="new-proj-form" id="new-proj-form">
+        <input class="field-input" id="new-proj-input" type="text" data-i18n-placeholder="projectNamePh" placeholder="Project name…" maxlength="70" required />
+        <input class="field-input" id="new-proj-workspace" type="text" data-i18n-placeholder="localFolderPh" placeholder="Local folder (optional)…" />
+        <div style="display:flex;gap:6px;">
+          <button class="btn-accent" type="submit" style="flex:1;" data-i18n="create">Create</button>
+          <button class="btn" type="button" id="btn-cancel-proj" data-i18n="cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div class="side-bottom">
+        <button class="btn-side-new" id="btn-show-new-proj" data-i18n="newProject">+ New project</button>
+        <div class="side-footer-links">
+          <button class="side-ghost-btn" id="btn-side-trash"><span data-i18n="trash">Trash</span> (<span id="badge-trash">0</span>)</button>
+          <button class="side-ghost-btn" id="btn-side-mcp">{ } MCP</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <header class="header">
+        <div class="header-top">
+          <div class="h1-row">
+            <h2 class="h1-title" id="proj-heading">Memento</h2>
+            <span class="h1-path" id="proj-path">no project</span>
+            <span class="paused-pill" id="paused-pill" style="display:none;" data-i18n="paused">PAUSED</span>
+          </div>
+          <div class="lang-switch" role="group" aria-label="Language / Idioma">
+            <span class="lang-switch-ico" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2a9.5 9.5 0 0 1 0 12M8 2a9.5 9.5 0 0 0 0 12"/></svg>
+            </span>
+            <button class="lang-opt" type="button" data-lang-btn="en">EN</button>
+            <button class="lang-opt" type="button" data-lang-btn="es">ES</button>
+          </div>
+        </div>
+
+        <nav class="tabs" aria-label="Tabs">
+          <button class="tab active" data-tab="context" id="tab-context"><span data-i18n="tabMap">Map</span> <span class="tab-badge" id="badge-notes">0</span></button>
+          <button class="tab" data-tab="skills" id="tab-skills"><span data-i18n="tabSkills">Skills</span> <span class="tab-badge" id="badge-skills">0</span></button>
+          <button class="tab" data-tab="agents" id="tab-agents"><span data-i18n="tabAgents">Agents</span> <span class="tab-badge" id="badge-sessions">0</span></button>
+        </nav>
+      </header>
+
+      <div class="content">
+        <!-- TAB 1: MAP (VERTICAL CIRCUIT) -->
+        <section id="panel-context" class="panel active">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-input">
+                <span style="color:var(--muted);">⌕</span>
+                <input id="note-filter" type="search" data-i18n-placeholder="filterNotesPh" placeholder="Filter milestone, file, or author…" />
+              </div>
+              <div class="kind-filters" id="kind-filters"></div>
+              <span id="file-filter-host"></span>
+            </div>
+            <div class="toolbar-right">
+              <label class="check-toggle">
+                <input type="checkbox" id="chk-history" />
+                <span data-i18n="revisionsToggle">Revisions (@1→@N)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="split">
+            <section class="board-box">
+              <div class="board-head">
+                <div class="v-lanes-head" id="v-lanes-head"></div>
+                <span class="v-head-sep" id="v-head-sep"></span>
+                <div class="line-legend" id="line-legend"></div>
+                <button class="cruces-pill" id="btn-cruces-filter" type="button" data-i18n-title="crossingsTitle" title="Show only milestones crossing 2 or more components">
+                  <span data-i18n="crossings">Crossings</span>
+                  <span class="cruces-count" id="cruces-count">0</span>
+                </button>
+              </div>
+              <div class="v-wrap">
+                <div class="v-scroll" id="notes-circuit"></div>
+              </div>
+            </section>
+
+            <aside class="inspector">
+              <div class="insp-bar">
+                <div style="display:flex;gap:6px;">
+                  <button class="btn" id="btn-prev-rev" disabled data-i18n="prevRev">← Previous</button>
+                  <button class="btn" id="btn-curr-rev" disabled data-i18n="currRev">Latest →</button>
+                </div>
+                <button class="btn" id="btn-solo-line" disabled>Only L1</button>
+              </div>
+              <div class="insp-body" id="insp-body"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB 2: SKILLS -->
+        <section id="panel-skills" class="panel">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="btn-accent" id="btn-new-skill" data-i18n="newSkill">+ New skill</button>
+              <button class="btn" id="btn-open-skill-folder" data-i18n="openFolder">Open folder</button>
+            </div>
+            <div class="search-input" style="width:240px;">
+              <span style="color:var(--muted);">⌕</span>
+              <input id="skill-filter" type="search" data-i18n-placeholder="filterSkillsPh" placeholder="Filter global skills…" />
+            </div>
+          </div>
+
+          <div class="split">
+            <div class="table-box">
+              <div class="table-head">
+                <span data-i18n="skillCol">Skill</span>
+                <span style="text-align:right;" data-i18n="keyCol">Key</span>
+              </div>
+              <div class="table-rows" id="skills-table"></div>
+            </div>
+
+            <aside class="inspector">
+              <div class="insp-bar">
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent);" id="skill-bar-id">GLOBAL SKILLS</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn" id="btn-edit-skill" disabled data-i18n="edit">Edit</button>
+                  <button class="btn-danger-ghost" id="btn-delete-skill" disabled data-i18n="delete">Delete</button>
+                </div>
+              </div>
+              <div class="insp-body" id="skill-body"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB 3: AGENTS & COMPONENTS -->
+        <section id="panel-agents" class="panel">
+          <div class="agentes-grid">
+            <div class="card-panel">
+              <h3 data-i18n="componentsHeading">Project components (emerging C4 lines · max 6)</h3>
+              <p style="margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.5;" data-i18n="componentsDesc">
+                Lines emerge automatically when an agent documents a real part of your code. Rename any line to match how you think about this project.
+              </p>
+              <div id="agentes-lines-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="card-panel">
+              <h3 data-i18n="folderControlsHeading">Folder and project controls</h3>
+              <form class="inline-ws-form" id="workspace-form">
+                <input class="field-input" id="workspace-input" type="text" data-i18n-placeholder="workspacePh" placeholder="No linked folder (notes in Memento)…" style="flex:1;min-width:0;" />
+                <button class="btn-accent" type="submit" data-i18n="savePath">Save path</button>
+              </form>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" type="button" id="btn-open-notes-folder" data-i18n="openNotesFolder">Open notes folder</button>
+                <button class="btn" type="button" id="btn-copy-prompt" data-i18n="copyManualPrompt">Copy manual prompt</button>
+                <button class="btn" type="button" id="btn-toggle-pause">Pause writes</button>
+                <button class="btn-danger-ghost" type="button" id="btn-trash-proj" data-i18n="moveToTrash">Move to trash</button>
+              </div>
+              <h3 style="margin-top:8px;" data-i18n="rulesHooksHeading">Core rules and silent hooks</h3>
+              <div class="hook-grid" id="integrations-status"></div>
+              <div>
+                <button class="btn-accent" type="button" id="btn-install-integrations" data-i18n="installRulesHooks">Install / update rules and hooks</button>
+              </div>
+              <h3 style="margin-top:8px;" data-i18n="activeAgentsHeading">Active agents</h3>
+              <div id="sessions-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRASH VIEW -->
+        <section id="panel-trash" class="panel">
+          <div class="toolbar">
+            <span style="font-size:12.5px;color:var(--ink-soft);" id="trash-hint">Trash is empty.</span>
+            <button class="btn-accent" id="btn-restore-proj" disabled data-i18n="restoreProject">Restore project</button>
+          </div>
+          <div class="table-box" style="flex:1;">
+            <div class="table-head" style="grid-template-columns:1fr 180px;">
+              <span data-i18n="projectCol">Project</span>
+              <span style="text-align:right;" data-i18n="trashedAtCol">Moved to trash</span>
+            </div>
+            <div class="table-rows" id="trash-table"></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <span id="status-bar">Ready.</span>
+        <span data-i18n="footerHint">F5 refresh · 127.0.0.1 local</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MCP CONFIG MODAL -->
+  <div class="modal-backdrop" id="mcp-modal" role="dialog" aria-modal="true" aria-labelledby="mcp-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span class="modal-title" id="mcp-modal-title" data-i18n="mcpModalTitle">Configure MCP Server</span>
+        <button class="btn" id="btn-close-mcp" data-i18n="close">Close ✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:13px;color:var(--ink-soft);line-height:1.5;" id="mcp-modal-desc">
+          Paste this block into your MCP config for <strong>Antigravity</strong> (<em>Manage MCP Servers → View raw config</em>), <strong>Claude Code</strong> (<code>.mcp.json</code>), or <strong>Codex</strong>. When opening any project, the agent connects automatically with no codes.
+        </p>
+        <pre class="mcp-code" id="mcp-json-code"></pre>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn-accent" id="btn-copy-mcp" data-i18n="copyJson">Copy JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SESSION_TOKEN = "{{SESSION_TOKEN}}";
+
+    const KIND_ICONS = {
+      decision: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5L6.5 12L13 4.5"/></svg>`,
+      restriction: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.6"/><path d="M4.2 4.2L11.8 11.8"/></svg>`,
+      solution: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 2.8V13.2M2.8 8H13.2"/></svg>`,
+      handoff: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8H1.8M1.8 8L4.2 5.6M1.8 8L4.2 10.4"/><path d="M10 8H14.2M14.2 8L11.8 5.6M14.2 8L11.8 10.4"/></svg>`,
+      reference: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 9.2L9.2 6.8"/><path d="M5.5 10.5L4.3 11.7a2.4 2.4 0 0 1-3.4-3.4l2-2a2.4 2.4 0 0 1 3.4 0"/><path d="M10.5 5.5l1.2-1.2a2.4 2.4 0 0 1 3.4 3.4l-2 2a2.4 2.4 0 0 1-3.4 0"/></svg>`
+    };
+    const I18N = {
+      en: {
+        projects: 'Projects', projectMap: 'Project map', componentsMax: 'Components (max 6)',
+        activeTopics: 'Active topics', crossings: 'Crossings', tracedFiles: 'Traced files',
+        projectNamePh: 'Project name…', localFolderPh: 'Local folder (optional)…',
+        create: 'Create', cancel: 'Cancel', newProject: '+ New project', trash: 'Trash',
+        noProject: 'no project', selectOrCreate: 'select or create a project',
+        unlinkedFolder: 'no linked folder', paused: 'PAUSED',
+        tabMap: 'Map', tabSkills: 'Skills', tabAgents: 'Agents',
+        filterNotesPh: 'Filter milestone, file, or author…', revisionsToggle: 'Revisions (@1→@N)',
+        crossingsTitle: 'Show only milestones crossing 2 or more components',
+        prevRev: '← Previous', currRev: 'Latest →', seeAll: 'Show all', onlyLine: 'Only {code}', onlyLineGeneric: 'Only line',
+        newSkill: '+ New skill', openFolder: 'Open folder', filterSkillsPh: 'Filter global skills…',
+        skillCol: 'Skill', keyCol: 'Key', globalSkills: 'GLOBAL SKILLS', edit: 'Edit', delete: 'Delete',
+        componentsHeading: 'Project components (emerging C4 lines · max 6)',
+        componentsDesc: 'Lines emerge automatically when an agent documents a real part of your code. Rename any line to match how you think about this project.',
+        folderControlsHeading: 'Folder and project controls', workspacePh: 'No linked folder (notes in Memento)…',
+        savePath: 'Save path', openNotesFolder: 'Open notes folder', copyManualPrompt: 'Copy manual prompt',
+        pauseWrites: 'Pause writes', resumeWrites: 'Resume writes', moveToTrash: 'Move to trash',
+        rulesHooksHeading: 'Core rules and silent hooks', installRulesHooks: 'Install / update rules and hooks',
+        activeAgentsHeading: 'Active agents', restoreProject: 'Restore project',
+        projectCol: 'Project', trashedAtCol: 'Moved to trash', footerHint: 'F5 refresh · 127.0.0.1 local',
+        mcpModalTitle: 'Configure MCP Server', close: 'Close ✕', copyJson: 'Copy JSON',
+        mcpModalDesc: 'Paste this block into your MCP config for <strong>Antigravity</strong> (<em>Manage MCP Servers → View raw config</em>), <strong>Claude Code</strong> (<code>.mcp.json</code>), or <strong>Codex</strong>. When opening any project, the agent connects automatically with no codes.',
+        all: 'All', decision: 'Decision', restriction: 'Restriction', solution: 'Solution', handoff: 'Handoff', reference: 'Reference',
+        noProjects: 'No active projects.', noLines: 'Lines will appear automatically when milestones are saved.',
+        allLines: 'All ×', noNotesFiltered: 'No milestones match this filter.', noNotesYet: 'No milestones recorded in this project yet.',
+        noDate: 'No date', prevRevTag: 'prev', file: 'file', files: 'files',
+        statusBar: '{n} visible milestones · {l} active components', onlyCrossings: ' · crossings only',
+        tracingSuffix: ' · tracing {f}', tracingTitle: 'Tracing: {f}',
+        openedToast: 'Opened: {f}', selectMilestone: 'Select a milestone from the circuit to audit its changes and docs.',
+        hypothesis: 'Hypothesis', confirmed: 'Confirmed', changedFrom: 'What changed since {id}',
+        updatedDefault: 'Update recorded.', crossingLabel: 'CROSSING', crossingChip: 'Crossing {codes}',
+        open: 'Open', copy: 'Copy', trace: 'Trace', tracing: 'Tracing', filterByFile: 'Filter circuit by {f}',
+        docsHeading: 'Documentation and files to audit', refsCount: '{n} refs',
+        auditHint: 'Click <strong>Trace</strong> on any file to show only milestones that touched it.',
+        keyPoints: 'Key points', detail: 'Detail', pathCopied: 'Path copied.',
+        noLinesAgentes: 'No components yet. They appear automatically when an agent saves milestones.',
+        enterToSave: 'Press Enter to save', lineRenamed: 'Component renamed to "{name}".',
+        linkFolderForHooks: 'Link a local folder to enable automatic rules and hooks.',
+        noGit: 'No Git', gitHook: 'Git hook', claudeHook: 'Claude hook',
+        noAgents: 'No agents recorded in this project yet.', change: 'change', changes: 'changes',
+        noSkills: 'No global skills recorded yet.', skillEmpty: 'Create a global skill or select one from the list.',
+        attachedRefs: 'Attached references', noTags: 'No tags', updatedAt: 'Updated {t}',
+        instructionsMd: 'Instructions (Markdown)', editingSkill: 'EDITING · {id}', newSkillTitle: 'NEW GLOBAL SKILL',
+        skTitle: 'Title', skSlug: 'Key (slug)', skSlugPh: 'auto from title', skDesc: 'Description',
+        skTags: 'Tags (comma)', skContent: 'Content (Markdown)', saveSkill: 'Save skill',
+        skillSaved: 'Skill "{id}" saved.', deleteSkillConfirm: 'Delete skill "{title}" ({id}) and its references folder?',
+        skillDeleted: 'Skill deleted.', trashEmpty: 'Trash is empty.', trashEmptyBody: 'No projects in trash.',
+        trashHint: 'Markdown notes and revision history are preserved intact.',
+        projectCreated: 'Project created.', trashConfirm: 'Move "{name}" to trash? You can restore its notes and history.',
+        projectTrashed: '"{name}" moved to trash.', projectRestored: 'Project restored.',
+        promptCopied: 'Prompt copied (no codes).', writesPaused: 'Writes paused.', writesResumed: 'Writes resumed.',
+        hooksInstalled: 'Rules and hooks installed.', folderLinked: 'Folder linked to project.', folderUnlinked: 'Folder unlinked.',
+        mcpCopied: 'MCP JSON config copied.', langSwitched: 'Language set to English (re-install rules/hooks in Agents to update files).',
+        themeCarbon: 'Carbon', themeMagma: 'Magma', unused: 'Never used',
+        promptWithWs: 'Use Memento (MCP server memento). Call open_project with workspace_path="{ws}" to load context for "{name}" and proactively record decisions, restrictions, fixes (even small), and handoffs in English with save_memory.',
+        promptWithId: 'Use Memento (MCP server memento). Call open_project with project="{id}" to load context for "{name}" and proactively record decisions, restrictions, fixes (even small), and handoffs in English with save_memory.'
+      },
+      es: {
+        projects: 'Proyectos', projectMap: 'Mapa del proyecto', componentsMax: 'Piezas (máx. 6)',
+        activeTopics: 'Temas activos', crossings: 'Cruces', tracedFiles: 'Archivos trazados',
+        projectNamePh: 'Nombre del proyecto…', localFolderPh: 'Carpeta local (opcional)…',
+        create: 'Crear', cancel: 'Cancelar', newProject: '+ Nuevo proyecto', trash: 'Papelera',
+        noProject: 'sin proyecto', selectOrCreate: 'selecciona o crea un proyecto',
+        unlinkedFolder: 'sin carpeta vinculada', paused: 'PAUSADO',
+        tabMap: 'Plano', tabSkills: 'Skills', tabAgents: 'Agentes',
+        filterNotesPh: 'Filtrar hito, archivo o autor…', revisionsToggle: 'Revisiones (@1→@N)',
+        crossingsTitle: 'Mostrar solo hitos que cruzan 2 o más piezas',
+        prevRev: '← Anterior', currRev: 'Vigente →', seeAll: 'Ver todas', onlyLine: 'Solo {code}', onlyLineGeneric: 'Solo línea',
+        newSkill: '+ Nueva skill', openFolder: 'Abrir carpeta', filterSkillsPh: 'Filtrar skills globales…',
+        skillCol: 'Skill', keyCol: 'Clave', globalSkills: 'SKILLS GLOBALES', edit: 'Editar', delete: 'Eliminar',
+        componentsHeading: 'Piezas del proyecto (líneas C4 emergentes · máx. 6)',
+        componentsDesc: 'Las líneas nacen automáticamente cuando el agente documenta una pieza real del código. Edita cualquier nombre para que coincida con cómo piensas el proyecto.',
+        folderControlsHeading: 'Carpeta y controles del proyecto', workspacePh: 'Sin carpeta vinculada (notas en Memento)…',
+        savePath: 'Guardar ruta', openNotesFolder: 'Abrir carpeta de notas', copyManualPrompt: 'Copiar instrucción manual',
+        pauseWrites: 'Pausar escrituras', resumeWrites: 'Reactivar escrituras', moveToTrash: 'Mover a papelera',
+        rulesHooksHeading: 'Reglas centrales y hooks silenciosos', installRulesHooks: 'Instalar / actualizar reglas y hooks',
+        activeAgentsHeading: 'Agentes con actividad', restoreProject: 'Restaurar proyecto',
+        projectCol: 'Proyecto', trashedAtCol: 'Movido a la papelera', footerHint: 'F5 actualizar · 127.0.0.1 local',
+        mcpModalTitle: 'Configurar servidor MCP', close: 'Cerrar ✕', copyJson: 'Copiar JSON',
+        mcpModalDesc: 'Pega este bloque en la configuración MCP de <strong>Antigravity</strong> (<em>Manage MCP Servers → View raw config</em>), <strong>Claude Code</strong> (<code>.mcp.json</code>) o <strong>Codex</strong>. Al abrir cualquier proyecto, el agente se conectará automáticamente a Memento sin códigos.',
+        all: 'Todos', decision: 'Decisión', restriction: 'Restricción', solution: 'Solución', handoff: 'Traspaso', reference: 'Referencia',
+        noProjects: 'Sin proyectos activos.', noLines: 'Las líneas aparecerán automáticamente al guardar hitos.',
+        allLines: 'Todas ×', noNotesFiltered: 'Sin hitos para este filtro.', noNotesYet: 'Aún no hay hitos registrados en este proyecto.',
+        noDate: 'Sin fecha', prevRevTag: 'previa', file: 'archivo', files: 'archivos',
+        statusBar: '{n} hitos visibles · {l} piezas activas', onlyCrossings: ' · solo cruces',
+        tracingSuffix: ' · rastreando {f}', tracingTitle: 'Rastreando: {f}',
+        openedToast: 'Abierto: {f}', selectMilestone: 'Selecciona un hito del circuito para auditar sus cambios y documentación.',
+        hypothesis: 'Hipótesis', confirmed: 'Confirmada', changedFrom: 'Qué cambió desde {id}',
+        updatedDefault: 'Actualización registrada.', crossingLabel: 'CRUCE', crossingChip: 'Cruce {codes}',
+        open: 'Abrir', copy: 'Copiar', trace: 'Rastrear', tracing: 'Rastreando', filterByFile: 'Filtrar circuito por {f}',
+        docsHeading: 'Documentación y archivos a auditar', refsCount: '{n} refs',
+        auditHint: 'Pulsa <strong>Rastrear</strong> para ver solo los hitos que tocaron ese archivo.',
+        keyPoints: 'Puntos clave', detail: 'Detalle', pathCopied: 'Ruta copiada.',
+        noLinesAgentes: 'Aún no hay piezas creadas. Aparecerán automáticamente cuando un agente guarde hitos.',
+        enterToSave: 'Enter para guardar', lineRenamed: 'Pieza renombrada a «{name}».',
+        linkFolderForHooks: 'Vincula una carpeta local para activar reglas automáticas y hooks.',
+        noGit: 'Sin Git', gitHook: 'Hook Git', claudeHook: 'Hook Claude',
+        noAgents: 'Aún no hay agentes registrados en este proyecto.', change: 'cambio', changes: 'cambios',
+        noSkills: 'Aún no hay skills globales registradas.', skillEmpty: 'Crea una skill global o selecciona una de la lista.',
+        attachedRefs: 'Referencias adjuntas', noTags: 'Sin etiquetas', updatedAt: 'Actualizada {t}',
+        instructionsMd: 'Instrucciones (Markdown)', editingSkill: 'EDITANDO · {id}', newSkillTitle: 'NUEVA SKILL GLOBAL',
+        skTitle: 'Título', skSlug: 'Clave (slug)', skSlugPh: 'auto desde título', skDesc: 'Descripción',
+        skTags: 'Etiquetas (coma)', skContent: 'Contenido (Markdown)', saveSkill: 'Guardar skill',
+        skillSaved: 'Skill «{id}» guardada.', deleteSkillConfirm: '¿Eliminar la skill «{title}» ({id}) y su carpeta de referencias?',
+        skillDeleted: 'Skill eliminada.', trashEmpty: 'La papelera está vacía.', trashEmptyBody: 'No hay proyectos en la papelera.',
+        trashHint: 'Las notas Markdown y su historial se conservan intactos.',
+        projectCreated: 'Proyecto creado.', trashConfirm: '¿Mover «{name}» a la papelera? Podrás restaurar sus notas y su historial.',
+        projectTrashed: '«{name}» movido a la papelera.', projectRestored: 'Proyecto restaurado.',
+        promptCopied: 'Instrucción copiada (sin códigos).', writesPaused: 'Escrituras pausadas.', writesResumed: 'Escrituras reactivadas.',
+        hooksInstalled: 'Reglas y hooks instalados correctamente.', folderLinked: 'Carpeta vinculada al proyecto.', folderUnlinked: 'Carpeta desvinculada.',
+        mcpCopied: 'JSON de configuración MCP copiado.', langSwitched: 'Idioma cambiado a español (pulsa instalar reglas/hooks en Agentes para actualizar los archivos).',
+        themeCarbon: 'Carbón', themeMagma: 'Magma', unused: 'Sin uso',
+        promptWithWs: 'Usa Memento (servidor MCP memento). Llama open_project con workspace_path="{ws}" para cargar el contexto de "{name}" y guarda proactivamente decisiones, restricciones, fixes (incluso pequeños) y traspasos en español con save_memory.',
+        promptWithId: 'Usa Memento (servidor MCP memento). Llama open_project con project="{id}" para cargar el contexto de "{name}" y guarda proactivamente decisiones, restricciones, fixes (incluso pequeños) y traspasos en español con save_memory.'
+      }
+    };
+
+    const state = {
+      lang: 'en',
+      projects: [],
+      trash: [],
+      dataDir: '',
+      mcpConfig: {},
+      activeProject: null,
+      tab: 'context',
+      notes: [],
+      lines: [],
+      selectedNoteId: null,
+      currentNote: null,
+      history: false,
+      noteQuery: '',
+      kindFilter: 'all',
+      lineFilter: null,
+      fileFilter: null,
+      crucesOnly: false,
+      sessions: [],
+      skills: [],
+      selectedSkillId: null,
+      currentSkill: null,
+      editingSkill: false,
+      skillQuery: '',
+      selectedTrashId: null,
+      integrations: null
+    };
+
+    function t(key, vars = {}) {
+      const dict = I18N[state.lang] || I18N.en;
+      let str = dict[key] ?? I18N.en[key] ?? key;
+      for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
+      return str;
+    }
+
+    function kindLabel(kind) {
+      return t(kind) || kind;
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = state.lang;
+      document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.langBtn === state.lang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.title = t(el.dataset.i18nTitle);
+      });
+      document.getElementById('mcp-modal-desc').innerHTML = t('mcpModalDesc');
+      applySavedTheme();
+      renderKindFilters();
+      renderFileFilterChip();
+      renderHeader();
+      renderSidebar();
+      renderSidebarStats();
+      renderLineLegend();
+      renderCircuit();
+      renderNoteInspector(state.currentNote);
+      renderAgentesLines();
+      renderIntegrations(state.integrations);
+      renderSkillsTable();
+      if (!state.editingSkill) renderSkillDetail(state.currentSkill);
+      renderTrash();
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return t('unused');
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+      return d.toLocaleDateString(locale) + ' ' + d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function fmtClock(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString(state.lang === 'es' ? 'es-ES' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status-bar').textContent = msg;
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-Token': SESSION_TOKEN,
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Error HTTP ${res.status}`);
+      return data;
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(successMsg);
+      }
+    }
+
+    function quickPromptMessage(proj) {
+      if (proj.workspace_path) return t('promptWithWs', { ws: proj.workspace_path, name: proj.name });
+      return t('promptWithId', { id: proj.id, name: proj.name });
+    }
+
+    function lineMap() {
+      return Object.fromEntries(state.lines.map((l, i) => [l.id, { ...l, idx: i }]));
+    }
+
+    function noteLines(note) {
+      const lm = lineMap();
+      const raw = (note.lines && note.lines.length) ? note.lines : [String(note.topic || note.id.replace(/@\d+$/, '')).split('/', 1)[0]];
+      const matched = [...new Set(raw.filter(id => lm[id]))];
+      if (matched.length) return matched;
+      return state.lines.length ? [state.lines[0].id] : [];
+    }
+
+    // Theme & language toggles
+    function applySavedTheme() {
+      const saved = localStorage.getItem('mc.theme') || 'claude';
+      const isMagma = saved === 'magma';
+      document.body.classList.toggle('theme-magma', isMagma);
+      document.getElementById('btn-theme-toggle').textContent = isMagma ? t('themeMagma') : t('themeCarbon');
+    }
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      const next = document.body.classList.contains('theme-magma') ? 'claude' : 'magma';
+      localStorage.setItem('mc.theme', next);
+      applySavedTheme();
+    });
+    document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const next = btn.dataset.langBtn;
+        if (next === state.lang) return;
+        try {
+          await api('/api/settings', { method: 'POST', body: JSON.stringify({ language: next }) });
+          state.lang = next;
+          applyStaticI18n();
+          showToast(t('langSwitched'));
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+    applySavedTheme();
+
+    // Kind filter pills (single unified icon vocabulary)
+    function renderKindFilters() {
+      const wrap = document.getElementById('kind-filters');
+      wrap.innerHTML = [
+        `<button class="kind-pill ${state.kindFilter === 'all' ? 'active' : ''}" data-kind="all">${t('all')}</button>`,
+        ...['decision', 'restriction', 'solution', 'handoff'].map(k =>
+          `<button class="kind-pill ${state.kindFilter === k ? 'active' : ''}" data-kind="${k}">${KIND_ICONS[k]}<span>${kindLabel(k)}</span></button>`
+        )
+      ].join('');
+      wrap.querySelectorAll('[data-kind]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.kindFilter = btn.dataset.kind;
+          renderKindFilters();
+          renderCircuit();
+        });
+      });
+    }
+    renderKindFilters();
+
+    function renderFileFilterChip() {
+      const host = document.getElementById('file-filter-host');
+      if (!state.fileFilter) { host.innerHTML = ''; return; }
+      const shortName = state.fileFilter.split('/').pop();
+      host.innerHTML = `<button class="active-filter-chip" id="btn-clear-file" title="${esc(t('tracingTitle', { f: state.fileFilter }))}">${esc(shortName)} ×</button>`;
+      document.getElementById('btn-clear-file').addEventListener('click', () => {
+        state.fileFilter = null;
+        renderFileFilterChip();
+        renderCircuit();
+        renderNoteInspector(state.currentNote);
+      });
+    }
+
+    // Load global state
+    async function loadState(preferredProject = null) {
+      try {
+        const data = await api('/api/state');
+        const nextLang = data.language === 'es' ? 'es' : 'en';
+        const langChanged = nextLang !== state.lang;
+        state.lang = nextLang;
+        state.projects = data.projects || [];
+        state.trash = data.trash || [];
+        state.dataDir = data.data_dir || '';
+        state.mcpConfig = data.mcp_config || {};
+        document.getElementById('proj-total').textContent = state.projects.length;
+        document.getElementById('badge-trash').textContent = state.trash.length;
+        if (typeof data.skill_count === 'number') {
+          document.getElementById('badge-skills').textContent = data.skill_count;
+        }
+        document.getElementById('mcp-json-code').textContent = JSON.stringify(state.mcpConfig, null, 2);
+
+        const targetId = preferredProject || state.activeProject;
+        const match = state.projects.find(p => p.id === targetId) || state.projects[0] || null;
+        state.activeProject = match ? match.id : null;
+
+        if (langChanged || !document.documentElement.dataset.i18nReady) {
+          document.documentElement.dataset.i18nReady = '1';
+          applyStaticI18n();
+        } else {
+          renderSidebar();
+          renderHeader();
+          renderTrash();
+        }
+        await refreshActiveTab();
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('proj-list');
+      if (!state.projects.length) {
+        list.innerHTML = `<div style="padding:10px 8px;font-size:12px;color:var(--muted);">${esc(t('noProjects'))}</div>`;
+        return;
+      }
+      list.innerHTML = state.projects.map(p => `
+        <button class="proj-btn ${p.id === state.activeProject ? 'active' : ''}" data-proj="${esc(p.id)}">
+          <span class="proj-title">${esc(p.name)}</span>
+          <span class="proj-count">${p.note_count ?? 0}</span>
+        </button>
+      `).join('');
+
+      list.querySelectorAll('[data-proj]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (btn.dataset.proj === state.activeProject) return;
+          state.activeProject = btn.dataset.proj;
+          state.selectedNoteId = null;
+          state.currentNote = null;
+          state.lineFilter = null;
+          state.fileFilter = null;
+          state.crucesOnly = false;
+          renderFileFilterChip();
+          renderSidebar();
+          renderHeader();
+          await refreshActiveTab();
+        });
+      });
+    }
+
+    function renderSidebarStats() {
+      const topics = new Set(state.notes.map(n => n.topic || n.id.replace(/@\d+$/, ''))).size;
+      const transfers = state.notes.filter(n => noteLines(n).length > 1).length;
+      const files = new Set(state.notes.flatMap(n => n.sources || [])).size;
+      document.getElementById('stat-lines').textContent = `${state.lines.length} / 6`;
+      document.getElementById('stat-topics').textContent = topics;
+      document.getElementById('stat-transfers').textContent = transfers;
+      document.getElementById('stat-files').textContent = files;
+      const crucesBtn = document.getElementById('btn-cruces-filter');
+      document.getElementById('cruces-count').textContent = transfers;
+      crucesBtn.classList.toggle('active', state.crucesOnly);
+      crucesBtn.disabled = transfers === 0 && !state.crucesOnly;
+    }
+
+    function renderHeader() {
+      const proj = state.projects.find(p => p.id === state.activeProject);
+      document.getElementById('proj-heading').textContent = proj ? proj.name : 'Memento';
+      document.getElementById('proj-path').textContent = proj
+        ? (proj.workspace_path || `${proj.id} · ${t('unlinkedFolder')}`)
+        : t('selectOrCreate');
+      document.getElementById('paused-pill').style.display = proj && proj.paused ? 'inline-flex' : 'none';
+      document.getElementById('tab-context').disabled = !proj;
+      document.getElementById('tab-agents').disabled = !proj;
+
+      const pauseBtn = document.getElementById('btn-toggle-pause');
+      if (pauseBtn) {
+        pauseBtn.disabled = !proj;
+        pauseBtn.textContent = proj && proj.paused ? t('resumeWrites') : t('pauseWrites');
+      }
+      const trashBtn = document.getElementById('btn-trash-proj');
+      if (trashBtn) trashBtn.disabled = !proj;
+      const wsInput = document.getElementById('workspace-input');
+      if (wsInput && document.activeElement !== wsInput) {
+        wsInput.value = proj?.workspace_path || '';
+      }
+      if (!proj && (state.tab === 'context' || state.tab === 'agents')) {
+        setActiveTabUi('skills');
+      }
+    }
+
+    function setActiveTabUi(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('btn-side-trash').classList.toggle('active', tab === 'trash');
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+    }
+
+    function switchTab(tab) {
+      setActiveTabUi(tab);
+      void refreshActiveTab();
+    }
+
+    async function refreshActiveTab() {
+      if (state.tab === 'skills') {
+        if (!state.editingSkill) await loadSkills();
+        return;
+      }
+      if (state.tab === 'trash') {
+        renderTrash();
+        return;
+      }
+      if (!state.activeProject) return;
+      await Promise.all([loadNotes(), loadSessions(), loadIntegrations()]);
+    }
+
+    // NOTES & C4 LINES
+    async function loadNotes() {
+      if (!state.activeProject) return;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/notes?history=${state.history ? 1 : 0}`);
+        state.notes = data.notes || [];
+        state.lines = data.lines || [];
+        if (state.lineFilter && !state.lines.some(l => l.id === state.lineFilter)) {
+          state.lineFilter = null;
+        }
+        document.getElementById('badge-notes').textContent = state.notes.length;
+        renderSidebarStats();
+        renderLineLegend();
+        renderCircuit();
+        renderAgentesLines();
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function renderLineLegend() {
+      const wrap = document.getElementById('line-legend');
+      const head = document.getElementById('v-lanes-head');
+      const sep = document.getElementById('v-head-sep');
+      if (!state.lines.length) {
+        wrap.innerHTML = `<span style="font-size:11px;color:var(--muted);">${esc(t('noLines'))}</span>`;
+        head.innerHTML = '';
+        sep.style.display = 'none';
+        return;
+      }
+      sep.style.display = 'inline-block';
+      wrap.innerHTML = state.lines.map(l => {
+        const active = state.lineFilter === l.id;
+        const dimmed = state.lineFilter && !active;
+        return `
+          <button class="line-chip ${active ? 'active' : ''} ${dimmed ? 'dimmed' : ''}" style="--line-c:${l.color}" data-line-chip="${esc(l.id)}">
+            <span class="line-code-badge" style="background:${l.color}">${esc(l.code)}</span>
+            <span>${esc(l.name)}</span>
+          </button>
+        `;
+      }).join('') + (state.lineFilter ? `<button class="line-chip" id="btn-clear-line">${esc(t('allLines'))}</button>` : '');
+
+      head.innerHTML = state.lines.map(l => {
+        const dim = state.lineFilter && state.lineFilter !== l.id ? 'dimmed' : '';
+        return `<div class="v-lane-pill"><button class="${dim}" style="--line-c:${l.color}" data-line-chip="${esc(l.id)}" title="${esc(l.name)}">${esc(l.code)}</button></div>`;
+      }).join('');
+
+      document.querySelectorAll('[data-line-chip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.lineChip;
+          state.lineFilter = state.lineFilter === id ? null : id;
+          renderLineLegend();
+          renderCircuit();
+          renderNoteInspector(state.currentNote);
+        });
+      });
+      const clr = document.getElementById('btn-clear-line');
+      if (clr) clr.addEventListener('click', () => {
+        state.lineFilter = null;
+        renderLineLegend();
+        renderCircuit();
+        renderNoteInspector(state.currentNote);
+      });
+    }
+
+    function filteredNotes() {
+      const q = state.noteQuery.trim().toLowerCase();
+      return state.notes.filter(n => {
+        if (state.kindFilter !== 'all' && n.kind !== state.kindFilter) return false;
+        if (state.crucesOnly && noteLines(n).length < 2) return false;
+        if (state.lineFilter && state.crucesOnly && !noteLines(n).includes(state.lineFilter)) return false;
+        if (state.fileFilter && !(n.sources || []).includes(state.fileFilter) && n.rel_path !== state.fileFilter) return false;
+        if (!q) return true;
+        return `${n.title} ${n.summary} ${(n.points || []).join(' ')} ${n.id} ${n.author || ''} ${n.previous_note || ''} ${(n.sources || []).join(' ')}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderCircuit() {
+      const container = document.getElementById('notes-circuit');
+      const rows = filteredNotes();
+      if (!rows.length) {
+        container.innerHTML = `<div style="padding:22px;font-size:12.5px;color:var(--muted);">${esc(state.noteQuery || state.kindFilter !== 'all' || state.fileFilter || state.crucesOnly ? t('noNotesFiltered') : t('noNotesYet'))}</div>`;
+        renderNoteInspector(null);
+        setStatus(t('statusBar', { n: 0, l: state.lines.length }));
+        return;
+      }
+
+      const selectedRow = rows.find(r => r.id === state.selectedNoteId);
+      if (!selectedRow) {
+        state.selectedNoteId = rows[0].id;
+        void openNote(state.selectedNoteId);
+      } else if (!state.currentNote || state.currentNote.id !== selectedRow.id || state.currentNote.recorded_at !== selectedRow.recorded_at) {
+        void openNote(state.selectedNoteId);
+      }
+
+      const lm = lineMap();
+      const laneW = 28;
+      const tracksW = Math.max(1, state.lines.length) * laneW + 14;
+      const rowH = 74;
+      const latestByTopic = {};
+      for (const n of state.notes) {
+        const t = n.topic || n.id.replace(/@\d+$/, '');
+        if (!latestByTopic[t] || (n.revision || 0) > latestByTopic[t]) latestByTopic[t] = n.revision || 0;
+      }
+
+      let lastDay = null;
+      const chunks = [];
+      const railSvgMarkup = (width) => {
+        let lines = '';
+        state.lines.forEach((line, li) => {
+          const x = li * laneW + laneW / 2;
+          const dimLine = state.lineFilter && state.lineFilter !== line.id;
+          lines += `<line x1="${x}" y1="0" x2="${x}" y2="100%" stroke="var(--track-casing)" stroke-width="8" opacity="${dimLine ? 0.2 : 1}"/>`;
+          lines += `<line x1="${x}" y1="0" x2="${x}" y2="100%" stroke="${line.color}" stroke-width="4" opacity="${dimLine ? 0.16 : 0.92}"/>`;
+        });
+        return `<svg class="v-tracks-rails" width="${width}" height="100%" preserveAspectRatio="none">${lines}</svg>`;
+      };
+      for (const n of rows) {
+        const day = n.effective_from || (n.recorded_at || '').slice(0, 10) || t('noDate');
+        if (day !== lastDay) {
+          lastDay = day;
+          chunks.push(`
+            <div class="v-day-band">
+              <div class="v-tracks" style="width:${tracksW}px;min-height:22px;">
+                ${railSvgMarkup(tracksW - 10)}
+              </div>
+              <div class="v-day-label">${esc(day)}</div>
+            </div>
+          `);
+        }
+
+        const nLines = noteLines(n);
+        const idxs = nLines.map(id => lm[id]?.idx).filter(i => i !== undefined).sort((a, b) => a - b);
+        const primaryIdx = lm[nLines[0]] ? lm[nLines[0]].idx : (idxs[0] ?? 0);
+        const isTransfer = idxs.length > 1;
+        const topicName = n.topic || n.id.replace(/@\d+$/, '');
+        const isSup = state.history && (n.revision || 1) < (latestByTopic[topicName] || 1);
+        const dimmed = state.lineFilter && !nLines.includes(state.lineFilter);
+        const selCls = n.id === state.selectedNoteId ? 'selected' : '';
+        const nodeH = 44;
+        const cy = nodeH / 2;
+
+        let svg = '';
+        const kindStroke = n.kind === 'restriction' ? '#D97757'
+          : n.kind === 'solution' ? '#A4C666'
+          : n.kind === 'handoff' ? '#E0A854'
+          : 'var(--transfer-fill)';
+
+        if (isTransfer) {
+          const x1 = idxs[0] * laneW + laneW / 2;
+          const x2 = idxs[idxs.length - 1] * laneW + laneW / 2;
+          svg += `<line x1="${x2 + 6}" y1="${cy}" x2="${tracksW - 2}" y2="${cy}" stroke="${kindStroke}" stroke-width="1.8" stroke-dasharray="3 2" opacity="0.78"/>`;
+          if (n.kind === 'restriction') {
+            svg += `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="var(--track-casing)" stroke-width="20" stroke-linecap="round"/>`;
+            svg += `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="#D97757" stroke-width="16" stroke-linecap="round"/>`;
+            svg += `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="var(--surface-recessed)" stroke-width="12" stroke-linecap="round"/>`;
+          } else {
+            svg += `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="var(--track-casing)" stroke-width="18" stroke-linecap="round"/>`;
+            svg += `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="var(--transfer-fill)" stroke-width="12" stroke-linecap="round"/>`;
+            if (n.kind === 'solution' || n.kind === 'handoff') {
+              svg += `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="${kindStroke}" stroke-width="12" stroke-linecap="round" opacity="0.28"/>`;
+            }
+          }
+          idxs.forEach(li => {
+            const x = li * laneW + laneW / 2;
+            const c = state.lines[li].color;
+            if (li === primaryIdx && n.kind === 'solution') {
+              svg += `<rect x="${x - 3.6}" y="${cy - 3.6}" width="7.2" height="7.2" rx="1" fill="${c}" stroke="#141412" stroke-width="1.2" transform="rotate(45 ${x} ${cy})"/>`;
+            } else if (li === primaryIdx && n.kind === 'restriction') {
+              svg += `<circle cx="${x}" cy="${cy}" r="4.6" fill="#171614" stroke="${c}" stroke-width="1.6"/><circle cx="${x}" cy="${cy}" r="1.8" fill="${c}"/>`;
+            } else {
+              svg += `<circle cx="${x}" cy="${cy}" r="3.8" fill="${c}" stroke="#141412" stroke-width="1.2"/>`;
+            }
+          });
+        } else if (state.lines[primaryIdx]) {
+          const x = primaryIdx * laneW + laneW / 2;
+          const c = state.lines[primaryIdx].color;
+          svg += `<line x1="${x}" y1="${cy}" x2="${tracksW - 2}" y2="${cy}" stroke="${c}" stroke-width="1.8" stroke-dasharray="3 2" opacity="0.65"/>`;
+          if (n.kind === 'solution') {
+            svg += `<rect x="${x - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="${c}" stroke="#141412" stroke-width="2" transform="rotate(45 ${x} ${cy})"/>`;
+          } else if (n.kind === 'restriction') {
+            svg += `<circle cx="${x}" cy="${cy}" r="8" fill="#171614" stroke="${c}" stroke-width="2.2"/><circle cx="${x}" cy="${cy}" r="3.2" fill="${c}"/>`;
+          } else if (n.kind === 'handoff') {
+            svg += `<rect x="${x - 9}" y="${cy - 5.5}" width="18" height="11" rx="5.5" fill="#171614" stroke="${c}" stroke-width="2.2"/>`;
+          } else {
+            const dash = isSup ? 'stroke-dasharray="3 2"' : '';
+            svg += `<circle cx="${x}" cy="${cy}" r="7" fill="#171614" stroke="${c}" stroke-width="3" ${dash}/>`;
+          }
+        }
+
+        const trBadge = isTransfer ? `<span class="v-tr-chip">${esc(t('crossingChip', { codes: idxs.map(i => state.lines[i].code).join(' + ') }))}</span>` : '';
+        const revLabel = isSup ? `rev ${n.revision} (${t('prevRevTag')})` : `rev ${n.revision || 1}`;
+        const authorChip = n.author ? `<span class="v-author">${esc(n.author)}</span>` : '';
+        const srcCount = (n.sources || []).length;
+        const deltaHtml = n.previous_note ? `<div class="v-delta">Δ ${esc(n.previous_note)}</div>` : '';
+
+        chunks.push(`
+          <div class="v-row ${dimmed ? 'dimmed' : ''} ${isSup ? 'superseded' : ''} ${selCls}" style="min-height:${rowH}px;" data-note="${esc(n.id)}">
+            <div class="v-tracks" style="width:${tracksW}px;">
+              ${railSvgMarkup(tracksW - 10)}
+              <svg class="v-tracks-node" width="${tracksW - 10}" height="${nodeH}" viewBox="0 0 ${tracksW - 10} ${nodeH}">${svg}</svg>
+            </div>
+            <div class="v-kind-slot">
+              <span class="v-kind-badge k-${esc(n.kind)}" title="${esc(kindLabel(n.kind))}">${KIND_ICONS[n.kind] || KIND_ICONS.reference}</span>
+            </div>
+            <div class="v-body">
+              <div class="v-top">
+                <span class="v-title">${esc(n.title)}</span>
+                <span class="v-time">${esc(fmtClock(n.recorded_at))}</span>
+              </div>
+              <div class="v-meta">
+                ${trBadge}
+                <span class="v-topic-chip">${esc(topicName)} · ${esc(revLabel)}</span>
+                ${authorChip}
+                ${srcCount ? `<span class="v-docs-count">${srcCount} ${esc(srcCount === 1 ? t('file') : t('files'))}</span>` : ''}
+              </div>
+              ${deltaHtml}
+            </div>
+          </div>
+        `);
+      }
+
+      container.innerHTML = chunks.join('');
+      container.querySelectorAll('[data-note]').forEach(row => {
+        row.addEventListener('click', () => {
+          state.selectedNoteId = row.dataset.note;
+          renderCircuit();
+          void openNote(state.selectedNoteId);
+        });
+      });
+      const fLabel = (state.crucesOnly ? t('onlyCrossings') : '') + (state.fileFilter ? t('tracingSuffix', { f: state.fileFilter }) : '');
+      setStatus(t('statusBar', { n: rows.length, l: state.lines.length }) + fLabel);
+    }
+
+    async function openNote(id) {
+      if (!state.activeProject || !id) return;
+      try {
+        const note = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/note?id=${encodeURIComponent(id)}`);
+        state.currentNote = note;
+        renderNoteInspector(note);
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    async function openProjectFile(filePath) {
+      if (!state.activeProject || !filePath) return;
+      try {
+        const res = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/open-file`, {
+          method: 'POST',
+          body: JSON.stringify({ path: filePath })
+        });
+        showToast(t('openedToast', { f: String(res.opened || filePath).split(/[\\/]/).pop() }));
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function renderNoteInspector(note) {
+      const prevBtn = document.getElementById('btn-prev-rev');
+      const currBtn = document.getElementById('btn-curr-rev');
+      const soloBtn = document.getElementById('btn-solo-line');
+      const body = document.getElementById('insp-body');
+      prevBtn.disabled = !(note && note.previous);
+      currBtn.disabled = !(note && note.current_id && note.current_id !== note.id);
+
+      if (!note) {
+        soloBtn.disabled = true;
+        body.innerHTML = `<p style="color:var(--muted);font-size:12.5px;">${esc(t('selectMilestone'))}</p>`;
+        return;
+      }
+
+      const lm = lineMap();
+      const nLines = noteLines(note);
+      const primaryLine = nLines[0] ? lm[nLines[0]] : null;
+      soloBtn.disabled = !primaryLine;
+      soloBtn.textContent = primaryLine
+        ? (state.lineFilter === primaryLine.id ? t('seeAll') : t('onlyLine', { code: primaryLine.code }))
+        : t('onlyLineGeneric');
+      soloBtn.onclick = () => {
+        if (!primaryLine) return;
+        state.lineFilter = state.lineFilter === primaryLine.id ? null : primaryLine.id;
+        renderLineLegend();
+        renderCircuit();
+        renderNoteInspector(state.currentNote);
+      };
+
+      const linesHtml = nLines.map(id => {
+        const l = lm[id];
+        if (!l) return '';
+        return `<span class="line-chip" style="--line-c:${l.color};cursor:default;"><span class="line-code-badge" style="background:${l.color}">${esc(l.code)}</span><span>${esc(l.name)}</span></span>`;
+      }).join('');
+
+      const statusLabel = note.status === 'hypothesis' ? t('hypothesis') : t('confirmed');
+      const authorMeta = note.author ? `<span class="v-author">${esc(note.author)}</span><span>·</span>` : '';
+      const changeHtml = note.previous
+        ? `<div class="insp-change"><div class="insp-change-label">${esc(t('changedFrom', { id: note.previous }))}</div><div>${esc(note.previous_note || t('updatedDefault'))}</div></div>`
+        : '';
+
+      const mdShort = String(note.path || '').split(/[\\/]/).slice(-2).join('/');
+      const sources = note.sources || [];
+      const auditRows = [
+        `<div class="audit-row is-md">
+          <span class="audit-tag">MD</span>
+          <button class="audit-file-btn" data-open-path="${esc(note.path || '')}" title="${esc(note.path || '')}">${esc(mdShort || 'note.md')}</button>
+          <div class="audit-actions">
+            <button class="mini-act" data-open-path="${esc(note.path || '')}">${esc(t('open'))}</button>
+            <button class="mini-act" data-copy-path="${esc(note.path || '')}">${esc(t('copy'))}</button>
+          </div>
+        </div>`,
+        ...sources.map(src => {
+          const isTracing = state.fileFilter === src;
+          return `<div class="audit-row">
+            <button class="audit-file-btn" data-filter-file="${esc(src)}" title="${esc(t('filterByFile', { f: src }))}">${esc(src)}</button>
+            <div class="audit-actions">
+              <button class="mini-act ${isTracing ? 'active' : ''}" data-filter-file="${esc(src)}">${esc(isTracing ? t('tracing') : t('trace'))}</button>
+              <button class="mini-act" data-open-path="${esc(src)}">${esc(t('open'))}</button>
+            </div>
+          </div>`;
+        })
+      ].join('');
+
+      body.innerHTML = `
+        <div class="insp-id-line">
+          <span>${esc(note.id)}</span>
+          <span>${nLines.length > 1 ? esc(t('crossingLabel')) : esc(kindLabel(note.kind).toUpperCase())}</span>
+        </div>
+        <h3 class="insp-title">${esc(note.title)}</h3>
+        <div class="insp-lines-row">${linesHtml}</div>
+        <div class="insp-meta">
+          ${authorMeta}
+          <span>${esc(fmtTime(note.recorded_at))}</span>
+          <span>·</span>
+          <span>${esc(statusLabel)}</span>
+        </div>
+        <div class="insp-summary">${esc(note.summary)}</div>
+        ${changeHtml}
+        <div class="audit-box">
+          <div class="audit-head">
+            <span>${esc(t('docsHeading'))}</span>
+            <span>${esc(t('refsCount', { n: sources.length + 1 }))}</span>
+          </div>
+          ${auditRows}
+          ${sources.length ? `<div class="audit-hint">${t('auditHint')}</div>` : ''}
+        </div>
+        <div class="insp-h3">${esc(t('keyPoints'))}</div>
+        <ul class="insp-list">${(note.points || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+        <div class="insp-h3">${esc(t('detail'))}</div>
+        <p class="insp-prose">${esc(note.content)}</p>
+      `;
+
+      body.querySelectorAll('[data-open-path]').forEach(btn => {
+        btn.addEventListener('click', () => void openProjectFile(btn.dataset.openPath));
+      });
+      body.querySelectorAll('[data-copy-path]').forEach(btn => {
+        btn.addEventListener('click', () => void copyText(btn.dataset.copyPath, t('pathCopied')));
+      });
+      body.querySelectorAll('[data-filter-file]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.filterFile;
+          state.fileFilter = state.fileFilter === target ? null : target;
+          renderFileFilterChip();
+          renderCircuit();
+          renderNoteInspector(state.currentNote);
+        });
+      });
+    }
+
+    // AGENTES / PIEZAS C4
+    function renderAgentesLines() {
+      const box = document.getElementById('agentes-lines-list');
+      if (!box) return;
+      if (!state.lines.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--muted);">${esc(t('noLinesAgentes'))}</div>`;
+        return;
+      }
+      box.innerHTML = state.lines.map(l => `
+        <div class="line-edit-row">
+          <span class="line-code-badge" style="background:${l.color}">${esc(l.code)}</span>
+          <input class="line-name-input" data-line-rename="${esc(l.id)}" value="${esc(l.name)}" maxlength="40" title="${esc(t('enterToSave'))}" />
+          <span style="color:var(--muted);font-size:10px;">${esc(l.id)}</span>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-line-rename]').forEach(input => {
+        const save = async () => {
+          const newName = input.value.trim();
+          const current = state.lines.find(item => item.id === input.dataset.lineRename);
+          if (!newName || !current || newName === current.name) return;
+          try {
+            const res = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/lines/rename`, {
+              method: 'POST',
+              body: JSON.stringify({ id: input.dataset.lineRename, name: newName })
+            });
+            state.lines = res.lines || state.lines;
+            renderLineLegend();
+            renderCircuit();
+            renderNoteInspector(state.currentNote);
+            showToast(t('lineRenamed', { name: newName }));
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+        input.addEventListener('blur', () => void save());
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+        });
+      });
+    }
+
+    async function loadIntegrations() {
+      if (!state.activeProject) return;
+      try {
+        const st = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/integrations`);
+        state.integrations = st;
+        renderIntegrations(st);
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function renderIntegrations(st) {
+      const box = document.getElementById('integrations-status');
+      const btn = document.getElementById('btn-install-integrations');
+      if (!box || !btn) return;
+      if (!st || !st.has_workspace) {
+        btn.disabled = true;
+        box.innerHTML = `<div style="grid-column:1/-1;font-size:11.5px;color:var(--muted);">${esc(t('linkFolderForHooks'))}</div>`;
+        return;
+      }
+      btn.disabled = false;
+      const items = [
+        ['AGENTS.md', st.agents_md],
+        ['CLAUDE.md', st.claude_md],
+        ['.agents/rules', st.antigravity_rule],
+        [t('claudeHook'), st.claude_hook],
+        [st.git_available ? t('gitHook') : t('noGit'), st.git_hook],
+      ];
+      box.innerHTML = items.map(([label, ok]) =>
+        `<span class="hook-badge ${ok ? 'ok' : ''}"><span>${esc(label)}</span><span>${ok ? 'OK' : '—'}</span></span>`
+      ).join('');
+    }
+
+    async function loadSessions() {
+      if (!state.activeProject) return;
+      try {
+        const data = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/sessions`);
+        state.sessions = data.sessions || [];
+        document.getElementById('badge-sessions').textContent = state.sessions.length;
+        const container = document.getElementById('sessions-list');
+        if (!state.sessions.length) {
+          container.innerHTML = `<div style="font-size:12px;color:var(--muted);">${esc(t('noAgents'))}</div>`;
+          return;
+        }
+        container.innerHTML = state.sessions.map(row => `
+          <div class="line-edit-row">
+            <span style="color:var(--olive-text);font-weight:600;">${esc(row.client)}</span>
+            <span style="color:var(--muted);font-size:10px;">${esc(fmtTime(row.last_used))} · ${row.writes ?? 0} ${esc(row.writes === 1 ? t('change') : t('changes'))}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    // SKILLS
+    async function loadSkills(preferredId = null) {
+      try {
+        const data = await api('/api/skills');
+        state.skills = data.skills || [];
+        document.getElementById('badge-skills').textContent = state.skills.length;
+        if (preferredId) state.selectedSkillId = preferredId;
+        renderSkillsTable();
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function renderSkillsTable() {
+      const q = state.skillQuery.trim().toLowerCase();
+      const rows = state.skills.filter(s => !q || `${s.id} ${s.title} ${s.description} ${(s.tags || []).join(' ')}`.toLowerCase().includes(q));
+      const container = document.getElementById('skills-table');
+      if (!rows.length) {
+        container.innerHTML = `<div style="padding:18px;font-size:12.5px;color:var(--muted);">${esc(t('noSkills'))}</div>`;
+        if (!state.editingSkill) renderSkillDetail(null);
+        return;
+      }
+      if (!rows.some(r => r.id === state.selectedSkillId)) {
+        state.selectedSkillId = rows[0].id;
+        if (!state.editingSkill) void openSkill(state.selectedSkillId);
+      }
+      container.innerHTML = rows.map(s => `
+        <div class="t-row ${s.id === state.selectedSkillId ? 'active' : ''}" data-skill="${esc(s.id)}">
+          <span class="t-title">${esc(s.title)}</span>
+          <span class="t-date">${esc(s.id)}</span>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-skill]').forEach(row => {
+        row.addEventListener('click', () => {
+          state.selectedSkillId = row.dataset.skill;
+          state.editingSkill = false;
+          renderSkillsTable();
+          void openSkill(state.selectedSkillId);
+        });
+      });
+    }
+
+    async function openSkill(id) {
+      if (!id) return;
+      try {
+        const skill = await api(`/api/skills/${encodeURIComponent(id)}`);
+        state.currentSkill = skill;
+        renderSkillDetail(skill);
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function renderSkillDetail(skill) {
+      document.getElementById('btn-edit-skill').disabled = !skill;
+      document.getElementById('btn-delete-skill').disabled = !skill;
+      document.getElementById('skill-bar-id').textContent = skill ? `GLOBAL SKILL · ${skill.id}` : t('globalSkills');
+      const body = document.getElementById('skill-body');
+      if (!skill) {
+        body.innerHTML = `<p style="color:var(--muted);font-size:12.5px;">${esc(t('skillEmpty'))}</p>`;
+        return;
+      }
+      const refsHtml = (skill.references && skill.references.length)
+        ? `<div class="insp-h3">${esc(t('attachedRefs'))}</div><p class="insp-prose">${skill.references.map(r => esc(r)).join('\n')}</p>`
+        : '';
+      body.innerHTML = `
+        <h3 class="insp-title">${esc(skill.title)}</h3>
+        <div class="insp-meta">
+          <span>${esc((skill.tags || []).join(', ') || t('noTags'))}</span>
+          <span>·</span>
+          <span>${esc(t('updatedAt', { t: fmtTime(skill.updated_at) }))}</span>
+        </div>
+        <div class="insp-summary">${esc(skill.description)}</div>
+        ${refsHtml}
+        <div class="insp-h3">${esc(t('instructionsMd'))}</div>
+        <p class="insp-prose">${esc(skill.content)}</p>
+      `;
+    }
+
+    function openSkillEditor(skill = null) {
+      state.editingSkill = true;
+      document.getElementById('btn-edit-skill').disabled = true;
+      document.getElementById('btn-delete-skill').disabled = true;
+      document.getElementById('skill-bar-id').textContent = skill ? t('editingSkill', { id: skill.id }) : t('newSkillTitle');
+      const body = document.getElementById('skill-body');
+      body.innerHTML = `
+        <form class="skill-editor-form" id="skill-form">
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="sk-title">${esc(t('skTitle'))}</label>
+              <input class="field-input" id="sk-title" value="${esc(skill?.title || '')}" required />
+            </div>
+            <div class="field-group">
+              <label for="sk-id">${esc(t('skSlug'))}</label>
+              <input class="field-input" id="sk-id" value="${esc(skill?.id || '')}" ${skill ? 'disabled' : ''} placeholder="${esc(t('skSlugPh'))}" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="sk-desc">${esc(t('skDesc'))}</label>
+              <input class="field-input" id="sk-desc" value="${esc(skill?.description || '')}" required />
+            </div>
+            <div class="field-group">
+              <label for="sk-tags">${esc(t('skTags'))}</label>
+              <input class="field-input" id="sk-tags" value="${esc((skill?.tags || []).join(', '))}" />
+            </div>
+          </div>
+          <div class="field-group" style="flex:1;min-height:140px;">
+            <label for="sk-content">${esc(t('skContent'))}</label>
+            <textarea class="field-textarea" id="sk-content" style="flex:1;" required>${esc(skill?.content || '')}</textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="btn" type="button" id="sk-cancel">${esc(t('cancel'))}</button>
+            <button class="btn-accent" type="submit">${esc(t('saveSkill'))}</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('sk-cancel').addEventListener('click', () => {
+        state.editingSkill = false;
+        renderSkillDetail(state.currentSkill);
+      });
+      document.getElementById('skill-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          id: document.getElementById('sk-id').value.trim(),
+          title: document.getElementById('sk-title').value.trim(),
+          description: document.getElementById('sk-desc').value.trim(),
+          tags: document.getElementById('sk-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+          content: document.getElementById('sk-content').value.trim()
+        };
+        try {
+          const saved = await api('/api/skills', { method: 'POST', body: JSON.stringify(payload) });
+          state.editingSkill = false;
+          await loadSkills(saved.id);
+          await openSkill(saved.id);
+          showToast(t('skillSaved', { id: saved.id }));
+        } catch (err) {
+          setStatus(err.message);
+        }
+      });
+    }
+
+    // TRASH
+    function renderTrash() {
+      const container = document.getElementById('trash-table');
+      const hint = document.getElementById('trash-hint');
+      const btn = document.getElementById('btn-restore-proj');
+      if (!state.trash.length) {
+        hint.textContent = t('trashEmpty');
+        container.innerHTML = `<div style="padding:18px;font-size:12.5px;color:var(--muted);">${esc(t('trashEmptyBody'))}</div>`;
+        state.selectedTrashId = null;
+        btn.disabled = true;
+        return;
+      }
+      hint.textContent = t('trashHint');
+      if (!state.trash.some(t => t.id === state.selectedTrashId)) state.selectedTrashId = state.trash[0].id;
+      btn.disabled = !state.selectedTrashId;
+      container.innerHTML = state.trash.map(t => `
+        <div class="t-row ${t.id === state.selectedTrashId ? 'active' : ''}" style="grid-template-columns:1fr 180px;" data-trash="${esc(t.id)}">
+          <span class="t-title">${esc(t.name)}</span>
+          <span class="t-date">${esc(fmtTime(t.trashed_at))}</span>
+        </div>
+      `).join('');
+      container.querySelectorAll('[data-trash]').forEach(row => {
+        row.addEventListener('click', () => {
+          state.selectedTrashId = row.dataset.trash;
+          renderTrash();
+        });
+      });
+    }
+
+    // EVENT WIRING
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('btn-side-trash').addEventListener('click', () => switchTab('trash'));
+
+    document.getElementById('note-filter').addEventListener('input', e => {
+      state.noteQuery = e.target.value;
+      renderCircuit();
+    });
+    document.getElementById('chk-history').addEventListener('change', e => {
+      state.history = e.target.checked;
+      void loadNotes();
+    });
+    document.getElementById('btn-cruces-filter').addEventListener('click', () => {
+      state.crucesOnly = !state.crucesOnly;
+      renderSidebarStats();
+      renderCircuit();
+    });
+    document.getElementById('btn-prev-rev').addEventListener('click', () => {
+      if (state.currentNote?.previous) void openNote(state.currentNote.previous);
+    });
+    document.getElementById('btn-curr-rev').addEventListener('click', () => {
+      if (state.currentNote?.current_id) void openNote(state.currentNote.current_id);
+    });
+
+    document.getElementById('btn-show-new-proj').addEventListener('click', () => {
+      const f = document.getElementById('new-proj-form');
+      f.classList.toggle('open');
+      if (f.classList.contains('open')) document.getElementById('new-proj-input').focus();
+    });
+    document.getElementById('btn-cancel-proj').addEventListener('click', () => {
+      document.getElementById('new-proj-form').classList.remove('open');
+    });
+    document.getElementById('new-proj-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('new-proj-input');
+      const wsInput = document.getElementById('new-proj-workspace');
+      try {
+        const res = await api('/api/projects', {
+          method: 'POST',
+          body: JSON.stringify({ name: input.value, workspace_path: wsInput.value.trim() || null })
+        });
+        input.value = '';
+        wsInput.value = '';
+        document.getElementById('new-proj-form').classList.remove('open');
+        setActiveTabUi('context');
+        await loadState(res.id);
+        showToast(t('projectCreated'));
+      } catch (err) {
+        setStatus(err.message);
+      }
+    });
+
+    document.getElementById('btn-trash-proj').addEventListener('click', async () => {
+      const proj = state.projects.find(p => p.id === state.activeProject);
+      if (!proj) return;
+      if (!confirm(t('trashConfirm', { name: proj.name }))) return;
+      try {
+        await api(`/api/projects/${encodeURIComponent(proj.id)}/trash`, { method: 'POST' });
+        state.activeProject = null;
+        await loadState();
+        switchTab('trash');
+        showToast(t('projectTrashed', { name: proj.name }));
+      } catch (err) {
+        setStatus(err.message);
+      }
+    });
+
+    document.getElementById('btn-restore-proj').addEventListener('click', async () => {
+      if (!state.selectedTrashId) return;
+      const id = state.selectedTrashId;
+      try {
+        await api(`/api/projects/${encodeURIComponent(id)}/restore`, { method: 'POST' });
+        setActiveTabUi('context');
+        await loadState(id);
+        showToast(t('projectRestored'));
+      } catch (err) {
+        setStatus(err.message);
+      }
+    });
+
+    document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+      const proj = state.projects.find(p => p.id === state.activeProject);
+      if (!proj) return;
+      void copyText(quickPromptMessage(proj), t('promptCopied'));
+    });
+
+    document.getElementById('btn-toggle-pause').addEventListener('click', async () => {
+      const proj = state.projects.find(p => p.id === state.activeProject);
+      if (!proj) return;
+      const nextPaused = !proj.paused;
+      try {
+        await api(`/api/projects/${encodeURIComponent(proj.id)}/pause`, {
+          method: 'POST',
+          body: JSON.stringify({ paused: nextPaused })
+        });
+        await loadState(proj.id);
+        showToast(nextPaused ? t('writesPaused') : t('writesResumed'));
+      } catch (err) {
+        setStatus(err.message);
+      }
+    });
+
+    document.getElementById('btn-install-integrations').addEventListener('click', async () => {
+      if (!state.activeProject) return;
+      try {
+        const st = await api(`/api/projects/${encodeURIComponent(state.activeProject)}/integrations/install`, {
+          method: 'POST',
+          body: JSON.stringify({ target: 'all' })
+        });
+        state.integrations = st;
+        renderIntegrations(st);
+        showToast(t('hooksInstalled'));
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('btn-open-notes-folder').addEventListener('click', async () => {
+      if (!state.activeProject) return;
+      try {
+        await api(`/api/projects/${encodeURIComponent(state.activeProject)}/open-folder`, { method: 'POST' });
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('workspace-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.activeProject) return;
+      const ws = document.getElementById('workspace-input').value.trim();
+      try {
+        await api(`/api/projects/${encodeURIComponent(state.activeProject)}/workspace`, {
+          method: 'POST',
+          body: JSON.stringify({ workspace_path: ws })
+        });
+        await loadState(state.activeProject);
+        showToast(ws ? t('folderLinked') : t('folderUnlinked'));
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // MCP Modal (single entry point in sidebar footer)
+    document.getElementById('btn-side-mcp').addEventListener('click', () => {
+      document.getElementById('mcp-modal').classList.add('open');
+    });
+    document.getElementById('btn-close-mcp').addEventListener('click', () => {
+      document.getElementById('mcp-modal').classList.remove('open');
+    });
+    document.getElementById('mcp-modal').addEventListener('click', e => {
+      if (e.target.id === 'mcp-modal') e.currentTarget.classList.remove('open');
+    });
+    document.getElementById('btn-copy-mcp').addEventListener('click', () => {
+      void copyText(JSON.stringify(state.mcpConfig, null, 2), t('mcpCopied'));
+    });
+
+    // Skills wiring
+    document.getElementById('skill-filter').addEventListener('input', e => {
+      state.skillQuery = e.target.value;
+      renderSkillsTable();
+    });
+    document.getElementById('btn-new-skill').addEventListener('click', () => openSkillEditor(null));
+    document.getElementById('btn-edit-skill').addEventListener('click', () => {
+      if (state.currentSkill) openSkillEditor(state.currentSkill);
+    });
+    document.getElementById('btn-open-skill-folder').addEventListener('click', async () => {
+      try {
+        await api('/api/skills/open-folder', {
+          method: 'POST',
+          body: JSON.stringify({ id: state.selectedSkillId || '' })
+        });
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+    document.getElementById('btn-delete-skill').addEventListener('click', async () => {
+      if (!state.currentSkill) return;
+      if (!confirm(t('deleteSkillConfirm', { title: state.currentSkill.title, id: state.currentSkill.id }))) return;
+      try {
+        await api(`/api/skills/${encodeURIComponent(state.currentSkill.id)}`, { method: 'DELETE' });
+        state.currentSkill = null;
+        state.selectedSkillId = null;
+        await loadSkills();
+        showToast(t('skillDeleted'));
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'F5') {
+        e.preventDefault();
+        void loadState();
+      }
+    });
+
+    // Boot + background poll (3.5s) + keepalive heartbeat (5s)
+    void loadState();
+    setInterval(() => {
+      const activeTag = document.activeElement?.tagName;
+      if (!document.hidden && !state.editingSkill && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+        void loadState();
+      }
+    }, 3500);
+    setInterval(() => {
+      fetch('/api/ping', {
+        method: 'POST',
+        headers: { 'X-Session-Token': SESSION_TOKEN },
+        keepalive: true
+      }).catch(() => {});
+    }, 5000);
+    window.addEventListener('pagehide', () => {
+      fetch('/api/closing', {
+        method: 'POST',
+        headers: { 'X-Session-Token': SESSION_TOKEN },
+        keepalive: true
+      }).catch(() => {});
+    });
+  </script>
+</body>
+</html>

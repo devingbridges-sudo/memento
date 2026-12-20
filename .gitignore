@@ -1,0 +1,12 @@
+/.venv/
+/data/
+/.ui-profile/
+/.memento/
+/.claude/
+/.agents/
+/AGENTS.md
+/CLAUDE.md
+__pycache__/
+*.pyc
+*.sqlite3-wal
+*.sqlite3-shm
