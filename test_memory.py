@@ -218,43 +218,85 @@ class MCPTest(unittest.TestCase):
             # Without a project, memory calls ask for workspace_path or open_project.
             self.assertEqual((await call("get_project_context"))["error"], "project_required")
 
-            # Auto-create and open workspace Alpha.
+            # Auto-create and open workspace Alpha — returns a project-bound session_id.
             opened = await call("open_project", workspace_path=str(ws_alpha), client="Antigravity")
             self.assertTrue(opened["project"]["created"])
             self.assertEqual(opened["project"]["id"], "proyecto-alpha")
             self.assertEqual(opened["language"], "en")
             self.assertIn("in English", opened["policy"])
             self.assertEqual(opened["lines"], [])
+            alpha_sid = opened["session_id"]
+            self.assertTrue(alpha_sid.startswith("s-"))
             self.assertTrue((ws_alpha / ".memento" / "notes").is_dir())
 
-            # Save without repeating workspace_path (remembered by session), with multi-line transfer.
-            saved = await call("save_memory", **DECISION, lines=["supabase", "ui"])
+            # Omitting both session_id and workspace_path is rejected (no global shared state!).
+            self.assertEqual((await call("get_project_context"))["error"], "project_required")
+            self.assertEqual((await call("save_memory", **DECISION))["error"], "project_required")
+
+            # Save using session_id + workspace_path (double lock), with multi-line transfer.
+            saved = await call("save_memory", **DECISION, lines=["supabase", "ui"],
+                               session_id=alpha_sid, workspace_path=str(ws_alpha))
+            self.assertEqual(saved["project"], "proyecto-alpha")
             self.assertEqual(saved["revision"], 1)
             self.assertTrue(list((ws_alpha / ".memento" / "notes").glob("topic-*/*.md")))
             # SQLite index lives in data_dir, not inside the workspace!
             self.assertFalse(list((ws_alpha / ".memento").rglob("*.sqlite3")))
             reopened = await call("open_project", workspace_path=str(ws_alpha), client="Claude Code")
+            claude_sid = reopened["session_id"]
+            self.assertNotEqual(claude_sid, alpha_sid)
             self.assertEqual([l["id"] for l in reopened["lines"]], ["supabase", "ui"])
             self.assertEqual([l["code"] for l in reopened["lines"]], ["L1", "L2"])
 
+            # Opening a nested subfolder resolves to the root project instead of duplicating .memento/.
+            sub_dir = ws_alpha / "frontend" / "components"
+            sub_dir.mkdir(parents=True)
+            opened_sub = await call("open_project", workspace_path=str(sub_dir), client="Antigravity")
+            self.assertFalse(opened_sub["project"]["created"])
+            self.assertEqual(opened_sub["project"]["id"], "proyecto-alpha")
+            self.assertFalse((sub_dir / ".memento").exists())
+
             # Enforces 6-line C4 cap without polluting project_lines on failure.
             for idx in range(3, 7):
-                await call("save_memory", **{**DECISION, "topic": f"mod-{idx}/base"}, lines=[f"pieza-{idx}"])
-            overflow = await call("save_memory", **{**DECISION, "topic": "mod-7/base"}, lines=["pieza-7"])
+                await call("save_memory", **{**DECISION, "topic": f"mod-{idx}/base"},
+                           lines=[f"pieza-{idx}"], session_id=claude_sid)
+            overflow = await call("save_memory", **{**DECISION, "topic": "mod-7/base"},
+                                  lines=["pieza-7"], session_id=claude_sid)
             self.assertEqual(overflow["error"], "line_limit_reached")
             self.assertEqual(len(Projects(data_dir).lines("proyecto-alpha")), 6)
 
             # Update from another client in the same workspace reusing existing lines.
-            updated = await call("save_memory", **UPDATE, lines=["supabase", "ui"])
+            updated = await call("save_memory", **UPDATE, lines=["supabase", "ui"], session_id=claude_sid)
             self.assertEqual(updated["revision"], 2)
-            card = (await call("search_memory", query="JSON"))["results"][0]
+            card = (await call("search_memory", query="JSON", session_id=claude_sid))["results"][0]
             self.assertEqual(card["id"], "exportacion/formato@2")
             self.assertEqual(card["author"], "Claude Code")
 
-            # Workspace Beta is completely isolated.
+            # Parallel chat isolation: opening Beta does NOT hijack Alpha's session_id!
             opened_beta = await call("open_project", workspace_path=str(ws_beta), client="Codex")
+            beta_sid = opened_beta["session_id"]
             self.assertEqual(opened_beta["project"]["id"], "proyecto-beta")
-            self.assertEqual((await call("search_memory", query="JSON"))["results"], [])
+            self.assertEqual((await call("search_memory", query="JSON", session_id=beta_sid))["results"], [])
+            # Alpha's earlier session_id STILL writes strictly to Alpha (never Beta).
+            still_alpha = await call(
+                "save_memory",
+                **{**DECISION, "topic": "aislamiento/chat-a"},
+                lines=["supabase"],
+                session_id=alpha_sid,
+            )
+            self.assertEqual(still_alpha["project"], "proyecto-alpha")
+            self.assertEqual((await call("search_memory", query="CSV", session_id=beta_sid))["results"], [])
+            # Double-lock mismatch: Alpha's session_id + Beta's workspace_path is rejected!
+            mismatch = await call(
+                "save_memory",
+                **{**DECISION, "topic": "cruce/prohibido"},
+                lines=["supabase"],
+                session_id=alpha_sid,
+                workspace_path=str(ws_beta),
+            )
+            self.assertEqual(mismatch["error"], "workspace_mismatch")
+            # Fallback with workspace_path alone (e.g. after context compaction) still works cleanly.
+            fallback_hits = (await call("search_memory", query="JSON", workspace_path=str(ws_alpha)))["results"]
+            self.assertEqual(len(fallback_hits), 1)
             self.assertEqual(len((await call("list_projects"))["projects"]), 2)
 
             # Pausing Alpha blocks writes but still allows reading.

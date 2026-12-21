@@ -36,6 +36,12 @@ def workspace_key(path_value):
     return os.path.normcase(str(Path(path_value).resolve()))
 
 
+def is_same_or_subpath(child, parent):
+    child_norm = Path(workspace_key(child))
+    parent_norm = Path(workspace_key(parent))
+    return child_norm == parent_norm or child_norm.is_relative_to(parent_norm)
+
+
 MAX_PROJECT_LINES = 6
 LINE_PALETTE = (
     "#D97757",  # Terracotta Signal
@@ -86,6 +92,16 @@ class Projects:
                     last_used TEXT NOT NULL,
                     writes INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY (project, client)
+                )
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS chat_sessions (
+                    id TEXT PRIMARY KEY,
+                    project TEXT NOT NULL REFERENCES projects(id),
+                    client TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    last_used TEXT NOT NULL,
+                    writes INTEGER NOT NULL DEFAULT 0
                 )
             """)
             db.execute("""
@@ -222,22 +238,51 @@ class Projects:
         Store(self.root, project, notes_dir=notes_dir)
         return project
 
-    def open_workspace(self, workspace_path, *, client="Agente", name=None):
-        folder = normalize_workspace(workspace_path)
+    @staticmethod
+    def _find_workspace_match(db, folder):
         target_key = workspace_key(folder)
+        best_ancestor = None
+        best_depth = -1
+        for row in db.execute(
+            "SELECT id, name, workspace_path, paused, trashed_at FROM projects WHERE workspace_path IS NOT NULL"
+        ):
+            existing = row["workspace_path"]
+            if workspace_key(existing) == target_key:
+                return row
+            if not row["trashed_at"] and is_same_or_subpath(folder, existing):
+                depth = len(Path(workspace_key(existing)).parts)
+                if depth > best_depth:
+                    best_ancestor = row
+                    best_depth = depth
+        return best_ancestor
+
+    @staticmethod
+    def _create_chat_session(db, project_id, client):
+        stamp = now()
+        for _ in range(16):
+            session_id = f"s-{secrets.token_hex(4)}"
+            if not db.execute("SELECT 1 FROM chat_sessions WHERE id = ?", (session_id,)).fetchone():
+                db.execute(
+                    "INSERT INTO chat_sessions (id, project, client, created_at, last_used, writes) "
+                    "VALUES (?, ?, ?, ?, ?, 0)",
+                    (session_id, project_id, client, stamp, stamp),
+                )
+                return session_id
+        raise StoreError("session_error", "No se pudo generar una llave de sesión única.")
+
+    def open_workspace(self, workspace_path, *, client="Agente", name=None, create_session=True):
+        folder = normalize_workspace(workspace_path)
         clean_client = field(client or "Agente", "Aplicación", 60)
         created = False
+        session_id = None
         with self.transaction() as db:
-            matched = None
-            for row in db.execute("SELECT id, name, workspace_path, paused, trashed_at FROM projects WHERE workspace_path IS NOT NULL"):
-                if workspace_key(row["workspace_path"]) == target_key:
-                    matched = row
-                    break
+            matched = self._find_workspace_match(db, folder)
             if matched is not None:
                 if matched["trashed_at"]:
                     raise StoreError("project_trashed", "El proyecto de esta carpeta está en la papelera.")
                 project_id = matched["id"]
                 project_name = matched["name"]
+                project_workspace = Path(matched["workspace_path"]).resolve()
                 paused = bool(matched["paused"])
             else:
                 project_name = field(name or folder.name or "Proyecto", "Nombre del proyecto", 70)
@@ -252,21 +297,27 @@ class Projects:
                     "INSERT INTO projects (id, name, workspace_path) VALUES (?, ?, ?)",
                     (project_id, project_name, str(folder)),
                 )
+                project_workspace = folder
                 paused = False
                 created = True
             self._touch_session(db, project_id, clean_client, wrote=False)
-        notes_dir = folder / ".memento" / "notes"
+            if create_session:
+                session_id = self._create_chat_session(db, project_id, clean_client)
+        notes_dir = project_workspace / ".memento" / "notes"
         Store(self.root, project_id, notes_dir=notes_dir)
-        return {
+        result = {
             "id": project_id,
             "name": project_name,
-            "workspace_path": str(folder),
+            "workspace_path": str(project_workspace),
             "notes_dir": str(notes_dir),
             "paused": paused,
             "created": created,
         }
+        if session_id:
+            result["session_id"] = session_id
+        return result
 
-    def open_by_id(self, project_ref, *, client="Agente"):
+    def open_by_id(self, project_ref, *, client="Agente", create_session=True):
         ref = field(project_ref, "Proyecto", 70)
         clean_client = field(client or "Agente", "Aplicación", 60)
         with self.transaction() as db:
@@ -279,8 +330,9 @@ class Projects:
             if row["trashed_at"]:
                 raise StoreError("project_trashed", "El proyecto está en la papelera.")
             self._touch_session(db, row["id"], clean_client, wrote=False)
+            session_id = self._create_chat_session(db, row["id"], clean_client) if create_session else None
             notes_dir = str(Path(row["workspace_path"]) / ".memento" / "notes") if row["workspace_path"] else str(self.root / f"project-{row['id']}" / "notes")
-            return {
+            result = {
                 "id": row["id"],
                 "name": row["name"],
                 "workspace_path": row["workspace_path"],
@@ -288,6 +340,49 @@ class Projects:
                 "paused": bool(row["paused"]),
                 "created": False,
             }
+            if session_id:
+                result["session_id"] = session_id
+            return result
+
+    def resolve_session(self, session_id, *, workspace_path=None, project=None, client=None):
+        clean_id = field(str(session_id or ""), "Sesión", 64)
+        with self.transaction() as db:
+            row = db.execute(
+                """
+                SELECT cs.id, cs.project, cs.client, p.name, p.workspace_path, p.trashed_at
+                FROM chat_sessions cs
+                JOIN projects p ON p.id = cs.project
+                WHERE cs.id = ?
+                """,
+                (clean_id,),
+            ).fetchone()
+            if row is None:
+                raise StoreError(
+                    "invalid_session",
+                    f"La llave de sesión '{clean_id}' no existe. Llama open_project(workspace_path=...) para obtener una nueva.",
+                )
+            if row["trashed_at"]:
+                raise StoreError("project_trashed", "El proyecto está en la papelera.")
+        if workspace_path:
+            folder = normalize_workspace(workspace_path)
+            if row["workspace_path"] and not is_same_or_subpath(folder, row["workspace_path"]):
+                raise StoreError(
+                    "workspace_mismatch",
+                    f"La sesión '{clean_id}' pertenece a '{row['project']}' ({row['workspace_path']}), no a '{folder}'. Llama open_project con tu carpeta actual.",
+                )
+        if project:
+            ref = field(project, "Proyecto", 70)
+            if ref != row["project"] and ref.lower() != row["name"].lower():
+                raise StoreError(
+                    "project_mismatch",
+                    f"La sesión '{clean_id}' pertenece a '{row['project']}', no a '{ref}'.",
+                )
+        chosen_client = (client or row["client"] or "Agent").strip() or "Agent"
+        return {
+            "session_id": row["id"],
+            "project": row["project"],
+            "client": chosen_client,
+        }
 
     @staticmethod
     def _touch_session(db, project_id, client, *, wrote=False):
@@ -299,11 +394,16 @@ class Projects:
                 writes = sessions.writes + excluded.writes
         """, (project_id, client, now(), 1 if wrote else 0))
 
-    def record_activity(self, project_id, client, *, wrote=False):
+    def record_activity(self, project_id, client, *, wrote=False, session_id=None):
         clean_client = field(client or "Agente", "Aplicación", 60)
         with self.transaction() as db:
             self.require_active(db, project_id)
             self._touch_session(db, project_id, clean_client, wrote=wrote)
+            if session_id:
+                db.execute(
+                    "UPDATE chat_sessions SET last_used = ?, writes = writes + ? WHERE id = ? AND project = ?",
+                    (now(), 1 if wrote else 0, session_id, project_id),
+                )
 
     def sessions(self, project_id):
         with self.transaction() as db:

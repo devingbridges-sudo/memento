@@ -26,36 +26,39 @@ def make_server(store=None, projects=None, lang=None):
     server = FastMCP("memento", instructions=server_rules(initial_lang))
     registry = projects if projects is not None else Projects(root_dir)
     skill_store = SkillStore(root_dir)
-    active_session = {"project": store.project if store is not None else None, "client": "Agent"}
 
     def current_lang():
         return load_language(root_dir, override=lang)
 
-    def resolve_project(workspace_path=None, project=None, client=None):
+    def resolve_project(session_id=None, workspace_path=None, project=None, client=None):
+        chosen_client = (client or "Agent").strip() or "Agent"
         if store is not None:
             with registry.direct_access(store.project):
-                return store, client or active_session["client"], store.project
-        chosen_client = (client or active_session["client"] or "Agent").strip() or "Agent"
+                return store, chosen_client, store.project, None
+        if session_id:
+            resolved = registry.resolve_session(
+                session_id,
+                workspace_path=workspace_path,
+                project=project,
+                client=client,
+            )
+            return None, resolved["client"], resolved["project"], resolved["session_id"]
         if workspace_path:
-            info = registry.open_workspace(workspace_path, client=chosen_client)
-            active_session["project"] = info["id"]
-            active_session["client"] = chosen_client
-            return None, chosen_client, info["id"]
+            info = registry.open_workspace(workspace_path, client=chosen_client, create_session=False)
+            return None, chosen_client, info["id"], None
         if project:
-            info = registry.open_by_id(project, client=chosen_client)
-            active_session["project"] = info["id"]
-            active_session["client"] = chosen_client
-            return None, chosen_client, info["id"]
-        if active_session["project"]:
-            return None, chosen_client, active_session["project"]
+            info = registry.open_by_id(project, client=chosen_client, create_session=False)
+            return None, chosen_client, info["id"], None
         raise StoreError(
             "project_required",
-            "No active project. Call open_project with workspace_path (your current folder) or pick one with list_projects.",
+            "Pass session_id (from open_project) or workspace_path (your current folder) on every call so parallel chats never mix projects.",
         )
 
-    def run_project_op(operation, workspace_path, project, client, *args, write=False, **kwargs):
+    def run_project_op(operation, session_id, workspace_path, project, client, *args, write=False, **kwargs):
         try:
-            fixed_store, chosen_client, project_id = resolve_project(workspace_path, project, client)
+            fixed_store, chosen_client, project_id, active_sid = resolve_project(
+                session_id, workspace_path, project, client
+            )
             target_store = fixed_store if fixed_store is not None else registry.store_for(project_id, write=write)
             if operation == "save" and not kwargs.get("author"):
                 kwargs["author"] = chosen_client[:120]
@@ -69,7 +72,7 @@ def make_server(store=None, projects=None, lang=None):
                 wrote = write and result.get("outcome") == "saved"
                 if wrote and pending_lines:
                     registry.ensure_lines(project_id, pending_lines, strict=True)
-                registry.record_activity(project_id, chosen_client, wrote=wrote)
+                registry.record_activity(project_id, chosen_client, wrote=wrote, session_id=active_sid)
         except StoreError as error:
             result = error.payload
         return compact_json(result)
@@ -106,8 +109,7 @@ def make_server(store=None, projects=None, lang=None):
                         "project_required",
                         "Provide workspace_path (current project folder) or project (ID/name from list_projects).",
                     )
-                active_session["project"] = info["id"]
-                active_session["client"] = (client or "Agent").strip() or "Agent"
+                session_id = info.pop("session_id", None)
                 store_obj = registry.store_for(info["id"])
                 context = store_obj.context()
                 current_lines = registry.lines(info["id"])
@@ -120,6 +122,7 @@ def make_server(store=None, projects=None, lang=None):
                 integrations = inspect_integrations(info.get("workspace_path"))
                 active_lang = current_lang()
                 result = {
+                    "session_id": session_id,
                     "project": info,
                     "language": active_lang,
                     "lines": current_lines,
@@ -132,22 +135,25 @@ def make_server(store=None, projects=None, lang=None):
             return compact_json(result)
 
     @server.tool(annotations=READ_ONLY, structured_output=False)
-    def get_project_context(workspace_path: str | None = None, project: str | None = None) -> str:
-        """Fetch active handoff cards and topic keys for the project."""
-        return run_project_op("context", workspace_path, project, None)
+    def get_project_context(session_id: str | None = None, workspace_path: str | None = None,
+                            project: str | None = None) -> str:
+        """Fetch active handoff cards and topic keys for the project. Pass session_id (from open_project) and/or workspace_path."""
+        return run_project_op("context", session_id, workspace_path, project, None)
 
     @server.tool(annotations=READ_ONLY, structured_output=False)
     def search_memory(query: str = "", kind: Kind | None = None, history: bool = False,
                       as_of: str | None = None, limit: int = 3, topic: str | None = None,
-                      workspace_path: str | None = None, project: str | None = None) -> str:
-        """Search milestones by text, exact topic, or list recent ones. history orders newest first; as_of uses YYYY-MM-DD."""
-        return run_project_op("search", workspace_path, project, None,
+                      session_id: str | None = None, workspace_path: str | None = None,
+                      project: str | None = None) -> str:
+        """Search milestones by text, exact topic, or list recent ones. history orders newest first; as_of uses YYYY-MM-DD. Always pass session_id and/or workspace_path."""
+        return run_project_op("search", session_id, workspace_path, project, None,
                               query, kind, history, as_of, limit, topic)
 
     @server.tool(annotations=READ_ONLY, structured_output=False)
-    def read_memory(id: str, workspace_path: str | None = None, project: str | None = None) -> str:
-        """Read a specific revision by exact ID. Follow previous only when prior context is needed."""
-        return run_project_op("read", workspace_path, project, None, id)
+    def read_memory(id: str, session_id: str | None = None, workspace_path: str | None = None,
+                    project: str | None = None) -> str:
+        """Read a specific revision by exact ID. Follow previous only when prior context is needed. Always pass session_id and/or workspace_path."""
+        return run_project_op("read", session_id, workspace_path, project, None, id)
 
     @server.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True,
                                              openWorldHint=False), structured_output=False)
@@ -156,11 +162,11 @@ def make_server(store=None, projects=None, lang=None):
                     status: Literal["confirmed", "hypothesis"] = "confirmed",
                     expected_revision: int | None = None, previous_note: str | None = None,
                     effective_from: str | None = None, lines: list[str] | None = None,
-                    workspace_path: str | None = None, project: str | None = None,
-                    client: str | None = None) -> str:
-        """Save a durable milestone in the project's configured language (includes small real code or UI fixes). Use lines for C4 components (max 6; multiple create a crossing). Pass expected_revision and previous_note when updating."""
+                    session_id: str | None = None, workspace_path: str | None = None,
+                    project: str | None = None, client: str | None = None) -> str:
+        """Save a durable milestone in the project's configured language (includes small real code or UI fixes). Always pass session_id (from open_project) and/or workspace_path so parallel chats never mix projects. Use lines for C4 components (max 6; multiple create a crossing). Pass expected_revision and previous_note when updating."""
         return run_project_op(
-            "save", workspace_path, project, client,
+            "save", session_id, workspace_path, project, client,
             topic, kind, title, summary, points, content, sources or [],
             write=True, status=status, expected_revision=expected_revision,
             previous_note=previous_note, effective_from=effective_from, lines=lines,

@@ -74,10 +74,10 @@ def server_rules(lang):
 IDIOMA DE DOCUMENTACIÓN (ES):
 - Escribe **todas** las notas, títulos, resúmenes, puntos, contenido, `previous_note` y nombres de piezas en **español**.
 
-CÓMO CONECTAR AUTOMÁTICAMENTE (sin códigos):
-- Si estás trabajando dentro de una carpeta de proyecto, llama open_project con workspace_path (la ruta absoluta de tu workspace actual) y client (tu nombre, ej. "Antigravity", "Claude Code" o "Codex"). Si es un proyecto nuevo, Memento lo crea y configura .memento/ automáticamente y te devuelve el contexto vigente.
+CÓMO CONECTAR AUTOMÁTICAMENTE (sin códigos manuales):
+- Si estás trabajando dentro de una carpeta de proyecto, llama open_project con workspace_path (la ruta absoluta de tu workspace actual) y client (tu nombre, ej. "Antigravity", "Claude Code" o "Codex"). Si es un proyecto nuevo, Memento lo crea y configura .memento/ automáticamente y te devuelve una llave `session_id` ligada a ese proyecto junto con el contexto vigente.
 - Si NO estás en una carpeta de proyecto, usa list_projects y llama open_project(project="...") solo si el usuario indica un proyecto. Nunca mezcles notas en un proyecto equivocado.
-- Una vez abierto el proyecto en la sesión, puedes llamar get_project_context, search_memory, read_memory y save_memory sin repetir workspace_path.
+- En TODA llamada posterior (get_project_context, search_memory, read_memory, save_memory), envía SIEMPRE `session_id` y/o `workspace_path` (el servidor MCP puede compartirse entre varios chats abiertos en paralelo; nunca los omitas). Si se envían ambos y no coinciden, Memento rechaza la operación.
 
 CUÁNDO LEER:
 - Al iniciar o retomar trabajo, open_project ya devuelve los traspasos vigentes y los temas activos; usa search_memory cuando necesites profundizar por tema o palabra clave.
@@ -89,7 +89,7 @@ CUÁNDO GUARDAR PROACTIVAMENTE (sin esperar a que el usuario lo pida):
 - Solución verificada (kind="solution"): bugs resueltos, integraciones completadas o correcciones pequeñas pero reales (arreglos visuales, CSS/SVG/layout, edge cases tras pruebas o capturas). Un cambio pequeño hoy puede explicar una regresión mañana.
 - Traspaso (kind="handoff"): al cerrar un bloque de trabajo o dejar pendientes claros.
 - No guardes charla exploratoria, borradores descartados, logs, secretos ni typos triviales.
-- Al guardar proactivamente, indícalo en una línea breve (ej. "Guardado en Memento: tema@rev").
+- Al guardar proactivamente, indícalo en una línea breve con el proyecto (ej. "Guardado en Memento [proyecto]: tema@rev").
 
 CÓMO ACTUALIZAR UN TEMA EXISTENTE Y CLASIFICAR PIEZAS (C4):
 - Lee su revisión vigente, conserva la clave (topic), envía expected_revision y explica claramente qué cambió en previous_note para que el circuito humano sea auditable.
@@ -104,10 +104,10 @@ SKILLS GLOBALES (universales, no requieren proyecto):
 DOCUMENTATION LANGUAGE (EN):
 - Write **all** saved notes, titles, summaries, points, content, `previous_note`, and component line names in **English**.
 
-HOW TO CONNECT AUTOMATICALLY (no codes):
-- If you are working inside a project folder, call open_project with workspace_path (the absolute path of your current workspace) and client (your name, e.g. "Antigravity", "Claude Code", or "Codex"). For a new project, Memento automatically creates and configures .memento/ and returns current context.
+HOW TO CONNECT AUTOMATICALLY (no manual codes):
+- If you are working inside a project folder, call open_project with workspace_path (the absolute path of your current workspace) and client (your name, e.g. "Antigravity", "Claude Code", or "Codex"). For a new project, Memento automatically creates and configures .memento/ and returns a project-bound `session_id` along with current context.
 - If you are NOT inside a project folder, use list_projects and call open_project(project="...") only when the user specifies a project. Never mix notes into the wrong project.
-- Once a project is open in the session, you can call get_project_context, search_memory, read_memory, and save_memory without repeating workspace_path.
+- On EVERY subsequent call (get_project_context, search_memory, read_memory, save_memory), ALWAYS pass `session_id` and/or `workspace_path` (one MCP server may be shared across parallel chats; never omit both). If both are passed and do not match, Memento rejects the operation.
 
 WHEN TO READ:
 - When starting or resuming work, open_project already returns active handoffs and topic keys; use search_memory when you need deeper lookup by topic or keyword.
@@ -119,7 +119,7 @@ WHEN TO SAVE PROACTIVELY (without waiting for the user to ask):
 - Verified solution (kind="solution"): resolved bugs, completed integrations, or small real fixes (visual bugs, CSS/SVG/layout tweaks, edge cases caught in tests or screenshots). A small change today can explain a regression tomorrow.
 - Handoff (kind="handoff"): closing a block of work or leaving clear next steps for another session or AI.
 - Exclude exploratory chat, discarded drafts, logs, secrets, and trivial typos.
-- When saving proactively, confirm at the end in one short line (e.g. "Saved in Memento: topic@rev").
+- When saving proactively, confirm at the end in one short line with the project (e.g. "Saved in Memento [project]: topic@rev").
 
 HOW TO UPDATE EXISTING TOPICS AND CLASSIFY COMPONENTS (C4):
 - Read the latest revision first, keep the topic key, pass expected_revision, and clearly summarize what changed in previous_note so the human circuit stays auditable.
@@ -155,7 +155,8 @@ def rule_body(lang):
     if lang == "es":
         return """## Memoria del proyecto (Memento)
 
-- Al iniciar o retomar trabajo en esta carpeta, llama `memento.open_project(workspace_path="<ruta absoluta del proyecto>", client="<tu nombre>")` para cargar contexto y las piezas C4 vigentes (máx. 6).
+- Al iniciar o retomar trabajo en esta carpeta, llama `memento.open_project(workspace_path="<ruta absoluta del proyecto>", client="<tu nombre>")` para cargar contexto, obtener tu `session_id` y ver las piezas C4 vigentes (máx. 6).
+- **En cada llamada a `get_project_context`, `search_memory`, `read_memory` y `save_memory`, envía siempre `session_id` y/o `workspace_path`** para que varios chats abiertos en paralelo nunca mezclen proyectos.
 - **Escribe todas las notas, títulos, resúmenes, puntos y `previous_note` en español.**
 - **Documenta proactivamente con `memento.save_memory`**, sin esperar a que el usuario lo pida, antes de cerrar un bloque o dar una tarea por lista cuando haya:
   - Decisión confirmada (`decision`): arquitectura, BD, proveedores, diseño, alcance o cambios a una decisión previa.
@@ -165,11 +166,12 @@ def rule_body(lang):
 - Excluye solo charla exploratoria, borradores descartados, logs, secretos y typos triviales.
 - Reutiliza las piezas existentes en `lines` (usa varias solo cuando el cambio realmente cruza piezas para marcar un **cruce**) e incluye los archivos tocados en `sources`.
 - Al actualizar un tema existente, lee primero su revisión vigente, conserva `topic`, envía `expected_revision` y resume qué cambió en `previous_note`.
-- Cuando guardes proactivamente, confírmalo al final en una sola línea breve (ej. `Guardado en Memento: tema@rev`)."""
+- Cuando guardes proactivamente, confírmalo al final en una sola línea breve indicando el proyecto (ej. `Guardado en Memento [proyecto]: tema@rev`)."""
 
     return """## Project Memory (Memento)
 
-- When starting or resuming work in this folder, call `memento.open_project(workspace_path="<absolute project path>", client="<your name>")` to load context and active C4 components (max 6).
+- When starting or resuming work in this folder, call `memento.open_project(workspace_path="<absolute project path>", client="<your name>")` to load context, get your `session_id`, and view active C4 components (max 6).
+- **On every call to `get_project_context`, `search_memory`, `read_memory`, and `save_memory`, always pass `session_id` and/or `workspace_path`** so parallel chats never mix projects.
 - **Write all saved notes, titles, summaries, points, and `previous_note` in English.**
 - **Document proactively with `memento.save_memory`**, without waiting to be asked, before closing a block or marking a task done when there is:
   - Confirmed decision (`decision`): architecture, DB, providers, design, scope, or changes to a prior decision.
@@ -179,7 +181,7 @@ def rule_body(lang):
 - Exclude only exploratory chat, discarded drafts, logs, secrets, and trivial typos.
 - Reuse existing components in `lines` (use multiple only when a change truly crosses components to mark a **crossing**) and list touched files in `sources`.
 - When updating an existing topic, read its current revision first, keep `topic`, send `expected_revision`, and summarize what changed in `previous_note`.
-- When you save proactively, confirm at the end in one short line (e.g. `Saved in Memento: topic@rev`)."""
+- When you save proactively, confirm at the end in one short line including the project (e.g. `Saved in Memento [project]: topic@rev`)."""
 
 
 def antigravity_rule_description(lang):
